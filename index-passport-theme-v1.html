@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyPath — Study Abroad Info Aggregator</title>
+
+<!-- Google Fonts: Fraunces (headings), Inter (body), Space Mono (numbers/data) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ---------- Design tokens (colors/fonts from the design spec) ---------- */
+  :root {
+    --forest-green: #1F3A2E;
+    --sand: #EDE4D3;
+    --sienna: #C1502E;
+    --navy-ink: #22304A;
+    --paper-cream: #F7F2E7;
+
+    --font-heading: 'Fraunces', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--sand);
+    color: var(--navy-ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    background: var(--forest-green);
+    color: var(--paper-cream);
+    padding: 2.5rem 1.5rem 2rem;
+    text-align: center;
+  }
+
+  header h1 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 2.25rem;
+    letter-spacing: 0.5px;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    opacity: 0.85;
+    max-width: 40rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- Search area ---------- */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  .search-box {
+    background: var(--paper-cream);
+    border: 2px solid var(--forest-green);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-top: -2.5rem;
+    box-shadow: 0 6px 18px rgba(31, 58, 46, 0.15);
+  }
+
+  .search-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  #query-input {
+    flex: 1 1 260px;
+    padding: 0.85rem 1rem;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    border: 1.5px solid var(--forest-green);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--navy-ink);
+  }
+
+  #query-input:focus {
+    outline: 2px solid var(--sienna);
+    outline-offset: 1px;
+  }
+
+  #search-btn {
+    background: var(--sienna);
+    color: var(--paper-cream);
+    border: none;
+    border-radius: 6px;
+    padding: 0.85rem 1.75rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+
+  #search-btn:hover { background: #a8431f; }
+  #search-btn:active { transform: scale(0.97); }
+
+  .examples {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .examples span {
+    font-size: 0.85rem;
+    color: var(--navy-ink);
+    opacity: 0.7;
+    margin-right: 0.25rem;
+  }
+
+  .example-btn {
+    background: transparent;
+    border: 1.5px dashed var(--forest-green);
+    color: var(--forest-green);
+    border-radius: 20px;
+    padding: 0.4rem 0.9rem;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .example-btn:hover {
+    background: var(--forest-green);
+    color: var(--paper-cream);
+  }
+
+  #parsed-query {
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--forest-green);
+    min-height: 1.2rem;
+  }
+
+  #fallback-note {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--sienna);
+    font-style: italic;
+    display: none;
+  }
+
+  /* ---------- Results grid ---------- */
+  #results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.25rem;
+    margin-top: 2.5rem;
+  }
+
+  .card {
+    position: relative;
+    background: var(--paper-cream);
+    border-radius: 10px;
+    padding: 1.5rem 1.25rem;
+    border: 1px solid rgba(34, 48, 74, 0.1);
+    box-shadow: 0 4px 10px rgba(34, 48, 74, 0.08);
+    opacity: 0;
+    transform: scale(0.85) rotate(-6deg);
+    overflow: hidden;
+  }
+
+  /* "Passport stamp" entrance animation */
+  .card.stamp-in {
+    animation: stampIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+  }
+
+  @keyframes stampIn {
+    0%   { opacity: 0; transform: scale(1.4) rotate(-10deg); }
+    60%  { opacity: 1; transform: scale(0.92) rotate(3deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+  }
+
+  .card h3 {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    color: var(--forest-green);
+    margin-bottom: 0.6rem;
+  }
+
+  .card .value {
+    font-family: var(--font-mono);
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--navy-ink);
+  }
+
+  .card .detail {
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--navy-ink);
+    opacity: 0.75;
+  }
+
+  /* Circular stamp mark in the corner */
+  .stamp-mark {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 62px;
+    height: 62px;
+    border: 2.5px solid var(--sienna);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(18deg);
+    color: var(--sienna);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    opacity: 0.55;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  #results-heading {
+    display: none;
+    font-family: var(--font-heading);
+    font-size: 1.3rem;
+    color: var(--forest-green);
+    margin-top: 2.5rem;
+    border-bottom: 2px solid var(--forest-green);
+    padding-bottom: 0.5rem;
+  }
+
+  footer {
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 0.8rem;
+    color: var(--navy-ink);
+    opacity: 0.6;
+  }
+
+  @media (max-width: 480px) {
+    header h1 { font-size: 1.7rem; }
+    .search-box { padding: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>StudyPath</h1>
+  <p>Tell us what you want to study and where — we'll pull together tuition, visa, flight, and living cost info in one place.</p>
+</header>
+
+<main>
+  <div class="search-box">
+    <div class="search-row">
+      <input
+        id="query-input"
+        type="text"
+        placeholder="e.g. I want to study medicine in Egypt"
+        autocomplete="off"
+      />
+      <button id="search-btn">Search</button>
+    </div>
+
+    <div class="examples">
+      <span>Try:</span>
+      <button class="example-btn" data-query="I want to study medicine in Egypt">Medicine in Egypt</button>
+      <button class="example-btn" data-query="I want to study engineering in Germany">Engineering in Germany</button>
+    </div>
+
+    <div id="parsed-query"></div>
+    <div id="fallback-note">We don't have that exact combination yet — showing Egypt / Medicine as a sample instead.</div>
+  </div>
+
+  <h2 id="results-heading">Results</h2>
+  <div id="results"></div>
+</main>
+
+<footer>
+  StudyPath — Phase 1 demo. Data shown is sample data, not live pricing.
+</footer>
+
+<script>
+  /* =========================================================
+     SAMPLE DATA
+     Phase 2 will replace this with a real database + live APIs.
+     Keys are lowercase "subject|country" for easy lookup.
+     ========================================================= */
+  const SAMPLE_DATA = {
+    "medicine|egypt": {
+      subject: "Medicine",
+      country: "Egypt",
+      tuition: { value: "$3,000 – $8,000 / year", note: "Public universities, international student rate" },
+      visa: { value: "$25 – $60", note: "Processing time: ~2–4 weeks" },
+      flight: { value: "~$650 round-trip", note: "Average from major hubs" },
+      costOfLiving: { value: "~$400 / month", note: "Rent, food, and transport (Cairo)" }
+    },
+    "engineering|germany": {
+      subject: "Engineering",
+      country: "Germany",
+      tuition: { value: "$0 – $1,500 / year", note: "Public universities charge low/no tuition; small semester fee" },
+      visa: { value: "~$80", note: "Processing time: ~4–8 weeks" },
+      flight: { value: "~$700 round-trip", note: "Average from major hubs" },
+      costOfLiving: { value: "~$950 / month", note: "Rent, food, and transport (average city)" }
+    }
+  };
+
+  // The combination we fall back to if nothing matches, so the demo never looks broken.
+  const FALLBACK_KEY = "medicine|egypt";
+
+  /* =========================================================
+     QUERY PARSING
+     Very simple keyword-based extraction — good enough for
+     Phase 1. Phase 2 will make this smarter.
+     ========================================================= */
+
+  // Known subjects and countries we can recognize in free text.
+  const KNOWN_SUBJECTS = ["medicine", "engineering", "law", "business", "computer science", "nursing", "pharmacy", "architecture"];
+  const KNOWN_COUNTRIES = ["egypt", "germany", "usa", "united states", "uk", "united kingdom", "canada", "france", "italy", "turkey"];
+
+  function parseQuery(text) {
+    const lower = text.toLowerCase();
+
+    let subject = null;
+    for (const s of KNOWN_SUBJECTS) {
+      if (lower.includes(s)) { subject = s; break; }
+    }
+
+    let country = null;
+    for (const c of KNOWN_COUNTRIES) {
+      if (lower.includes(c)) { country = c; break; }
+    }
+
+    return { subject, country };
+  }
+
+  /* =========================================================
+     RENDERING
+     ========================================================= */
+  const inputEl = document.getElementById("query-input");
+  const searchBtn = document.getElementById("search-btn");
+  const parsedEl = document.getElementById("parsed-query");
+  const fallbackNoteEl = document.getElementById("fallback-note");
+  const resultsEl = document.getElementById("results");
+  const resultsHeadingEl = document.getElementById("results-heading");
+
+  function cardHtml(title, stampText, value, note) {
+    return `
+      <div class="card">
+        <div class="stamp-mark">${stampText}</div>
+        <h3>${title}</h3>
+        <div class="value">${value}</div>
+        <div class="detail">${note}</div>
+      </div>
+    `;
+  }
+
+  function renderResults(data) {
+    resultsEl.innerHTML =
+      cardHtml("Tuition", "EDU", data.tuition.value, data.tuition.note) +
+      cardHtml("Student Visa Fee", "VISA", data.visa.value, data.visa.note) +
+      cardHtml("Flight Cost", "AIR", data.flight.value, data.flight.note) +
+      cardHtml("Cost of Living", "LIVE", data.costOfLiving.value, data.costOfLiving.note);
+
+    resultsHeadingEl.style.display = "block";
+
+    // Trigger the "stamp" entrance animation with a slight stagger per card.
+    const cards = resultsEl.querySelectorAll(".card");
+    cards.forEach((card, i) => {
+      setTimeout(() => card.classList.add("stamp-in"), i * 120);
+    });
+  }
+
+  function runSearch(rawText) {
+    const text = rawText.trim();
+    if (!text) return;
+
+    const { subject, country } = parseQuery(text);
+    parsedEl.textContent = `Parsed as → subject: ${subject || "unknown"}, country: ${country || "unknown"}`;
+
+    const key = `${subject}|${country}`;
+    let data = SAMPLE_DATA[key];
+    let usedFallback = false;
+
+    if (!data) {
+      data = SAMPLE_DATA[FALLBACK_KEY];
+      usedFallback = true;
+    }
+
+    fallbackNoteEl.style.display = usedFallback ? "block" : "none";
+    renderResults(data);
+  }
+
+  searchBtn.addEventListener("click", () => runSearch(inputEl.value));
+
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runSearch(inputEl.value);
+  });
+
+  document.querySelectorAll(".example-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const q = btn.getAttribute("data-query");
+      inputEl.value = q;
+      runSearch(q);
+    });
+  });
+</script>
+
+</body>
+</html>

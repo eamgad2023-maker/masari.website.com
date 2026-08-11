@@ -1,0 +1,4 @@
+node_modules/
+studypath.db
+.env
+data/reports.json

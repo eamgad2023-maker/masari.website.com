@@ -1,0 +1,19 @@
+{
+  "name": "studypath-backend",
+  "version": "1.0.0",
+  "description": "StudyPath backend API — serves tuition/visa/flight/cost-of-living data from a small SQLite database",
+  "main": "server.js",
+  "scripts": {
+    "seed": "node seed.js",
+    "start": "node server.js",
+    "refresh": "node refresh.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

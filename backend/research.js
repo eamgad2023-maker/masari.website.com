@@ -1,0 +1,212 @@
+// Live research agent: called only when a search doesn't match anything
+// in the curated 70-university dataset. Asks Claude (with real web
+// search) to find one actual, named university and return the exact
+// same field set as the curated data — tuition, visa, work rights,
+// scholarships, etc. — each with a source citation and a confidence
+// level, following the same "never invent a number" discipline used
+// when the 70 were hand-researched.
+//
+// The result is validated, then the caller (server.js) saves it into
+// the database so it's only ever researched once — this module is not
+// called on every search, only on the first search for a combo that
+// isn't already there.
+
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const TIMEOUT_MS = 25000;
+
+// The exact field set the curated dataset uses (seed.js / seed-data.json).
+// Keeping this list in one place means the prompt, the validator, and
+// the INSERT statement in server.js all agree on the same shape.
+const REQUIRED_STRING_FIELDS = [
+  'countryName', 'universityName', 'city', 'subjectLabel', 'degreeLevel',
+  'tuitionLocal', 'tuitionLocalCurrency', 'tuitionNote', 'tuitionSource', 'tuitionConfidence',
+  'livingNote', 'livingSource', 'livingConfidence',
+  'visaNote', 'visaSource', 'visaConfidence',
+  'flightNote', 'flightSource', 'flightConfidence',
+  'workRightsValue', 'workRightsNote', 'workRightsSource',
+  'languageValue', 'languageNote', 'languageSource',
+  'scholarshipValue', 'scholarshipNote', 'scholarshipSource',
+  'admissionNote', 'admissionSource', 'deadlineText', 'deadlineSource',
+  'minGradeNote'
+];
+const REQUIRED_NUMBER_FIELDS = [
+  'durationYears', 'tuitionAED', 'livingAEDMonthly', 'visaAED', 'flightAED', 'minGradePercent'
+];
+const VALID_CONFIDENCE = new Set(['verified', 'estimated']);
+
+function buildPrompt(subject, subjectLabel, countryCode, countryName) {
+  return `Find ONE real, currently-operating, named university in ${countryName} that offers a ${subjectLabel} program, suitable for an international student from the UAE. Use web search to find real, current figures — do not guess or use only your training knowledge for numbers.
+
+Research and return:
+- The university's real name and city
+- Annual tuition for international students, in the local currency AND converted to AED (use a reasonable current AED conversion rate)
+- Monthly living cost estimate in AED for that city
+- Student visa cost in AED
+- Round-trip economy flight cost in AED from Dubai (DXB)
+- Post-study work rights for international graduates in ${countryName}
+- Language/entry requirements (e.g. IELTS/TOEFL minimum)
+- Scholarship options, if any
+- Admission requirements and the minimum grade percentage typically needed
+- Application deadline
+
+For every fact, mark "confidence" as "verified" only if it's from the university's own official website; otherwise use "estimated". Every *Source field should name the actual site you found the information on.
+
+Respond with ONLY a single JSON object (no markdown fences, no commentary) with exactly these keys:
+{
+  "countryName": string, "universityName": string, "city": string,
+  "subjectLabel": string, "degreeLevel": string, "durationYears": number,
+  "tuitionAED": number, "tuitionLocal": string, "tuitionLocalCurrency": string,
+  "tuitionNote": string, "tuitionSource": string, "tuitionConfidence": "verified"|"estimated",
+  "livingAEDMonthly": number, "livingNote": string, "livingSource": string, "livingConfidence": "verified"|"estimated",
+  "visaAED": number, "visaNote": string, "visaSource": string, "visaConfidence": "verified"|"estimated",
+  "flightAED": number, "flightNote": string, "flightSource": string, "flightConfidence": "verified"|"estimated",
+  "workRightsValue": string, "workRightsNote": string, "workRightsSource": string,
+  "languageValue": string, "languageNote": string, "languageSource": string,
+  "scholarshipValue": string, "scholarshipNote": string, "scholarshipSource": string,
+  "admissionNote": string, "admissionSource": string,
+  "deadlineText": string, "deadlineSource": string,
+  "minGradePercent": number, "minGradeNote": string
+}
+
+Subject key for reference: "${subject}". If you genuinely cannot find a real university for this subject+country combination after searching, respond with exactly: {"error": "not_found"}`;
+}
+
+function extractJson(text) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const raw = fenced ? fenced[1] : text;
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start === -1 || end === -1) return null;
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+function validate(data) {
+  if (!data || typeof data !== 'object') return 'response was not an object';
+  for (const field of REQUIRED_STRING_FIELDS) {
+    if (typeof data[field] !== 'string' || !data[field].trim()) return `missing/empty string field: ${field}`;
+  }
+  for (const field of REQUIRED_NUMBER_FIELDS) {
+    if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] < 0) return `missing/invalid number field: ${field}`;
+  }
+  if (data.tuitionAED > 2000000) return 'tuitionAED implausibly large';
+  if (data.durationYears < 1 || data.durationYears > 8) return 'durationYears out of plausible range';
+  if (data.minGradePercent < 0 || data.minGradePercent > 100) return 'minGradePercent out of range';
+  if (!VALID_CONFIDENCE.has(data.tuitionConfidence)) return 'invalid tuitionConfidence';
+  if (!VALID_CONFIDENCE.has(data.livingConfidence)) return 'invalid livingConfidence';
+  if (!VALID_CONFIDENCE.has(data.visaConfidence)) return 'invalid visaConfidence';
+  if (!VALID_CONFIDENCE.has(data.flightConfidence)) return 'invalid flightConfidence';
+  return null;
+}
+
+// Returns { ok: true, row } on success, or { ok: false, reason } on any
+// failure (missing key, network error, timeout, bad/unparseable response,
+// failed validation) — callers should treat any failure as "couldn't
+// research this," not throw, so a live-research hiccup degrades to the
+// existing sample-fallback behavior instead of crashing the request.
+async function researchUniversity(subject, subjectLabel, countryCode, countryName) {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return { ok: false, reason: 'ANTHROPIC_API_KEY is not set' };
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 2000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+        messages: [{ role: 'user', content: buildPrompt(subject, subjectLabel, countryCode, countryName) }]
+      })
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      return { ok: false, reason: `Anthropic API returned ${res.status}: ${body.slice(0, 300)}` };
+    }
+
+    const payload = await res.json();
+    const textBlocks = (payload.content || []).filter((b) => b.type === 'text').map((b) => b.text);
+    const finalText = textBlocks[textBlocks.length - 1] || '';
+
+    const data = extractJson(finalText);
+    if (!data) return { ok: false, reason: 'Could not extract JSON from the model response' };
+    if (data.error === 'not_found') return { ok: false, reason: 'Model reported no real university found for this combination' };
+
+    const validationError = validate(data);
+    if (validationError) return { ok: false, reason: `Validation failed: ${validationError}` };
+
+    return {
+      ok: true,
+      row: {
+        countryCode,
+        countryName: data.countryName,
+        countryAliases: JSON.stringify([countryName.toLowerCase()]),
+        universityName: data.universityName,
+        city: data.city,
+        subject,
+        subjectLabel: data.subjectLabel,
+        subjectAliases: JSON.stringify([subject]),
+        degreeLevel: data.degreeLevel,
+        durationYears: Math.round(data.durationYears),
+        tuitionAED: Math.round(data.tuitionAED),
+        tuitionLocal: data.tuitionLocal,
+        tuitionLocalCurrency: data.tuitionLocalCurrency,
+        tuitionNote: data.tuitionNote,
+        tuitionSource: data.tuitionSource,
+        tuitionUpdated: new Date().toISOString().slice(0, 10),
+        tuitionConfidence: data.tuitionConfidence,
+        livingAEDMonthly: Math.round(data.livingAEDMonthly),
+        livingNote: data.livingNote,
+        livingSource: data.livingSource,
+        livingUpdated: new Date().toISOString().slice(0, 10),
+        livingConfidence: data.livingConfidence,
+        visaAED: Math.round(data.visaAED),
+        visaNote: data.visaNote,
+        visaSource: data.visaSource,
+        visaUpdated: new Date().toISOString().slice(0, 10),
+        visaConfidence: data.visaConfidence,
+        flightAED: Math.round(data.flightAED),
+        flightNote: data.flightNote,
+        flightSource: data.flightSource,
+        flightConfidence: data.flightConfidence,
+        workRightsValue: data.workRightsValue,
+        workRightsNote: data.workRightsNote,
+        workRightsSource: data.workRightsSource,
+        languageValue: data.languageValue,
+        languageNote: data.languageNote,
+        languageSource: data.languageSource,
+        scholarshipValue: data.scholarshipValue,
+        scholarshipNote: data.scholarshipNote,
+        scholarshipSource: data.scholarshipSource,
+        admissionNote: data.admissionNote,
+        admissionSource: data.admissionSource,
+        deadlineText: data.deadlineText,
+        deadlineSource: data.deadlineSource,
+        minGradePercent: Math.round(data.minGradePercent),
+        minGradeNote: data.minGradeNote,
+        dataOrigin: 'ai-researched',
+        researchedAt: new Date().toISOString()
+      }
+    };
+  } catch (err) {
+    if (err.name === 'AbortError') return { ok: false, reason: `Research timed out after ${TIMEOUT_MS / 1000}s` };
+    return { ok: false, reason: `Research request failed: ${err.message}` };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+module.exports = { researchUniversity };

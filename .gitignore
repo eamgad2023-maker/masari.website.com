@@ -1,0 +1,8 @@
+backend/node_modules/
+backend/studypath.db
+backend/.env
+backend/data/reports.json
+android/
+.gradle/
+*.apk
+*.keystore

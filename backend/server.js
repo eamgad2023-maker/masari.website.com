@@ -1,0 +1,710 @@
+// StudyPath backend API.
+// Serves the search + matching endpoints: a free-text query (subject,
+// country/region, budget, grade, and a few preference words) resolves
+// to either one best-fit university (/api/search) or a scored,
+// sorted list across the whole dataset (/api/match) — the same
+// scoring logic powers both, plus student profiles, shortlists, and
+// the budget reverse-search on the frontend.
+
+const path = require('path');
+const fs = require('fs');
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const { DatabaseSync } = require('node:sqlite');
+const { researchUniversity } = require('./research');
+const { seedDatabase } = require('./seed');
+
+const db = new DatabaseSync(path.join(__dirname, 'studypath.db'));
+
+// Self-heal on boot: hosted environments (e.g. a free-tier deploy) often
+// have an ephemeral filesystem, so studypath.db may not survive a
+// restart. Detect a missing/empty table and reseed automatically rather
+// than crashing or serving nothing.
+function ensureSeeded() {
+  try {
+    const row = db.prepare('SELECT COUNT(*) AS n FROM universities').get();
+    if (row.n > 0) return;
+  } catch {
+    // Table doesn't exist yet — fall through to seed it.
+  }
+  const count = seedDatabase(db);
+  console.log(`Database was empty — auto-seeded ${count} universities.`);
+}
+ensureSeeded();
+
+const PORT = process.env.PORT || 3000;
+const FALLBACK_SUBJECT = 'medicine';
+const FALLBACK_COUNTRY_CODE = 'eg';
+const REPORTS_PATH = path.join(__dirname, 'data', 'reports.json');
+
+// Rough estimate for books, insurance, and incidentals not itemized
+// elsewhere. Not tied to a specific source — a flat rule-of-thumb.
+const OTHER_COSTS_AED = 2500;
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Build alias -> canonical-value maps for parsing directly from what's
+// in the database, so adding a new row (with its own aliases) to
+// seed-data.json automatically makes those phrasings recognizable —
+// no code changes needed here.
+function loadAliasMaps() {
+  const rows = db.prepare('SELECT subject, countryCode, subjectAliases, countryAliases FROM universities').all();
+
+  const subjectMap = new Map();
+  const countryMap = new Map();
+  for (const row of rows) {
+    for (const alias of JSON.parse(row.subjectAliases)) subjectMap.set(alias, row.subject);
+    for (const alias of JSON.parse(row.countryAliases)) countryMap.set(alias, row.countryCode);
+  }
+
+  // Longest-alias-first so "computer science" matches before a shorter
+  // overlapping alias would, and so "united kingdom" beats "uk".
+  const subjectAliases = [...subjectMap.keys()].sort((a, b) => b.length - a.length);
+  const countryAliases = [...countryMap.keys()].sort((a, b) => b.length - a.length);
+
+  return { subjectMap, countryMap, subjectAliases, countryAliases };
+}
+
+// Region groupings, built from the countries actually in the dataset
+// (not a claim about geography beyond that — e.g. Turkey is grouped
+// with Europe here because that's where its one university sits
+// relative to the other Europe-tagged country, the UK).
+const REGIONS = {
+  europe: ['uk', 'tr'],
+  'north america': ['us', 'ca'],
+  asia: ['my'],
+  oceania: ['au'],
+  'middle east': ['eg']
+};
+const REGION_ALIASES = [
+  { alias: 'middle east', region: 'middle east' },
+  { alias: 'north america', region: 'north america' },
+  { alias: 'southeast asia', region: 'asia' },
+  { alias: 'europe', region: 'europe' },
+  { alias: 'asia', region: 'asia' },
+  { alias: 'oceania', region: 'oceania' }
+].sort((a, b) => b.alias.length - a.alias.length);
+
+function parseRegion(text) {
+  const lower = text.toLowerCase();
+  const hit = REGION_ALIASES.find((r) => lower.includes(r.alias));
+  return hit ? hit.region : null;
+}
+
+function parseQuery(text, keywords) {
+  const lower = text.toLowerCase();
+  const subjectAlias = keywords.subjectAliases.find((a) => lower.includes(a));
+  const countryAlias = keywords.countryAliases.find((a) => lower.includes(a));
+  const subject = subjectAlias ? keywords.subjectMap.get(subjectAlias) : null;
+  const countryCode = countryAlias ? keywords.countryMap.get(countryAlias) : null;
+
+  let region = null;
+  let countryCodes = null;
+  if (!countryCode) {
+    region = parseRegion(text);
+    if (region) countryCodes = REGIONS[region];
+  }
+
+  return { subject, countryCode, region, countryCodes };
+}
+
+// Free-text preference words that steer *which* candidate wins when
+// there's more than one possible match (region search, or no country
+// mentioned at all) — never invented data, just a way to rank/filter
+// the real rows we already have.
+function parsePreferences(text) {
+  const lower = text.toLowerCase();
+  let degreeLevel = null;
+  if (/\b(master'?s?|postgrad(uate)?|msc|ma\b|md\b|graduate[- ]entry)\b/.test(lower)) degreeLevel = 'postgraduate';
+  else if (/\b(bachelor'?s?|undergrad(uate)?|bsc|ba\b)\b/.test(lower)) degreeLevel = 'bachelor';
+
+  return {
+    cheap: /\b(cheap|affordable|budget[- ]friendly|low[- ]cost|inexpensive)\b/.test(lower),
+    nearDubai: /\b(near dubai|close to dubai|short flight)\b/.test(lower),
+    scholarshipWanted: /\bscholarship/.test(lower),
+    noLanguageTest: /\b(no ielts|no toefl|no language test|without ielts|without toefl)\b/.test(lower),
+    degreeLevel
+  };
+}
+
+// Looks for a budget mentioned in AED, e.g. "under 60,000 AED",
+// "budget is 60k aed", "60000 aed a year", "with a 90% average under
+// 30,000 AED". Two passes, in priority order:
+//   1. A number explicitly tagged with a currency unit (aed/dhs/dirhams)
+//      — the strongest signal, wherever it appears in the sentence.
+//   2. A number immediately following a budget signal word ("under",
+//      "budget", etc.) — used when no currency unit is present.
+// Passing over the whole string (rather than stopping at the first
+// digit run) matters because a grade like "90% average" often appears
+// earlier in the sentence than the actual budget figure.
+function toAmount(numText, kSuffix) {
+  let amount = parseFloat(numText.replace(/,/g, ''));
+  if (kSuffix) amount *= 1000;
+  return amount && amount >= 1000 ? Math.round(amount) : null;
+}
+
+function parseBudget(text) {
+  const lower = text.toLowerCase();
+
+  const withUnit = lower.match(/(\d{1,3}(?:,\d{3})+|\d+)\s*(k)?\s*(aed|dhs|dirhams)\b/);
+  if (withUnit) {
+    const amount = toAmount(withUnit[1], withUnit[2]);
+    if (amount) return amount;
+  }
+
+  const afterSignal = lower.match(/(?:budget|under|less than|below|max|afford|no more than)[^\d%]{0,20}(\d{1,3}(?:,\d{3})+|\d+)\s*(k)?/);
+  if (afterSignal) {
+    const amount = toAmount(afterSignal[1], afterSignal[2]);
+    if (amount) return amount;
+  }
+
+  return null;
+}
+
+// Looks for an academic grade/average mentioned as a percentage, e.g.
+// "with a 90% average", "96 percent", "I scored 88%". Requires an
+// explicit "%" or "percent" so it never collides with a budget figure.
+function parseGrade(text) {
+  const lower = text.toLowerCase();
+  const match = lower.match(/(\d{1,3}(?:\.\d+)?)\s*(%|percent)/);
+  if (!match) return null;
+  const value = parseFloat(match[1]);
+  if (!value || value <= 0 || value > 100) return null;
+  return value;
+}
+
+// Extracts the soonest upcoming deadline date from free-text deadline
+// notes, but only when an explicit day number + month name are both
+// present — vague phrasing ("late January", "typically April-May")
+// intentionally returns null rather than guessing a day, since a fake
+// countdown would be worse than no countdown.
+const MONTHS = {
+  january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,
+  july: 6, august: 7, september: 8, october: 9, november: 10, december: 11
+};
+const MONTH_PATTERN = Object.keys(MONTHS).join('|');
+const DAY_THEN_MONTH = new RegExp('(\\d{1,2})\\s*(?:st|nd|rd|th)?\\s+(' + MONTH_PATTERN + ')', 'gi');
+const MONTH_THEN_DAY = new RegExp('(' + MONTH_PATTERN + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'gi');
+
+function parseNextDeadline(text, now) {
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  const candidates = [];
+  let m;
+  DAY_THEN_MONTH.lastIndex = 0;
+  while ((m = DAY_THEN_MONTH.exec(lower))) candidates.push({ day: parseInt(m[1], 10), month: MONTHS[m[2]] });
+  MONTH_THEN_DAY.lastIndex = 0;
+  while ((m = MONTH_THEN_DAY.exec(lower))) candidates.push({ day: parseInt(m[2], 10), month: MONTHS[m[1]] });
+  if (!candidates.length) return null;
+
+  const dates = candidates
+    .filter((c) => c.day >= 1 && c.day <= 31)
+    .map((c) => {
+      let d = new Date(now.getFullYear(), c.month, c.day);
+      if (d < now) d = new Date(now.getFullYear() + 1, c.month, c.day);
+      return d;
+    });
+  if (!dates.length) return null;
+  dates.sort((a, b) => a - b);
+  const next = dates[0];
+  // Build the ISO date from local Y/M/D rather than toISOString(), which
+  // converts to UTC first and can shift the date by a day in timezones
+  // ahead of UTC (dates here are already local calendar dates, not instants).
+  const nextDateISO = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-' + String(next.getDate()).padStart(2, '0');
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysRemaining = Math.round((next - startOfToday) / 86400000);
+  return { nextDateISO, daysRemaining };
+}
+
+// A transparent, explainable match score: each factor gets its own
+// percentage, and only counts toward the overall score when we
+// actually have the information to judge it — so an incomplete query
+// never gets padded up to a fake-looking 100%, and a factor with no
+// signal (e.g. no grade given) is honestly marked "unknown" rather
+// than silently scored as perfect or zero.
+function statusFromPercent(percent) {
+  if (percent == null) return 'unknown';
+  if (percent >= 85) return 'met';
+  if (percent >= 50) return 'partial';
+  return 'unmet';
+}
+
+function computeMatchScore(row, usedFallback, budgetAED, firstYearAED, gradePercent) {
+  const factors = [];
+
+  // Program & destination match — did we find what was actually asked for?
+  const programPercent = usedFallback ? 0 : 100;
+  factors.push({
+    label: 'Program & destination', weight: 40, percent: programPercent, status: statusFromPercent(programPercent),
+    detail: usedFallback ? "This wasn't an exact match for your search — showing a sample instead." : 'Matches your search exactly.'
+  });
+
+  // Budget fit — continuous: how much headroom (or overrun) vs. the stated budget.
+  if (budgetAED) {
+    const budgetPercent = Math.max(0, Math.min(100, Math.round((budgetAED / firstYearAED) * 100)));
+    factors.push({
+      label: 'Budget', weight: 30, percent: budgetPercent, status: statusFromPercent(budgetPercent),
+      detail: budgetPercent >= 100
+        ? 'Estimated first-year cost fits comfortably within your stated budget.'
+        : budgetPercent >= 85
+          ? 'Estimated first-year cost is slightly above your stated budget.'
+          : 'Estimated first-year cost is well above your stated budget.'
+    });
+  } else {
+    factors.push({ label: 'Budget', weight: 30, percent: null, status: 'unknown', detail: 'No budget was mentioned in your search.' });
+  }
+
+  // Academic fit — continuous: how far above/below the approximate admission bar.
+  if (gradePercent != null) {
+    const gap = row.minGradePercent - gradePercent; // positive = below the bar
+    const academicPercent = Math.max(0, Math.min(100, Math.round(100 - gap * 4)));
+    factors.push({
+      label: 'Academic requirements', weight: 30, percent: academicPercent, status: statusFromPercent(academicPercent),
+      detail: gap <= 0
+        ? 'Your stated average meets the approximate admission bar for this program.'
+        : gap <= 8
+          ? 'Your stated average is close to, but below, the approximate admission bar.'
+          : 'Your stated average is notably below the approximate admission bar.'
+    });
+  } else {
+    factors.push({ label: 'Academic requirements', weight: 30, percent: null, status: 'unknown', detail: 'No academic average was mentioned in your search.' });
+  }
+
+  const applicable = factors.filter((f) => f.percent != null);
+  const totalWeight = applicable.reduce((sum, f) => sum + f.weight, 0);
+  // Only show a percentage once we know something beyond "did the
+  // search match" — otherwise a clean-looking 100% would overstate
+  // confidence we don't actually have. totalWeight === 40 means only
+  // the program/destination factor was evaluated.
+  const knowsSomethingPersonal = totalWeight > 40;
+  const percent = knowsSomethingPersonal
+    ? Math.round(applicable.reduce((sum, f) => sum + f.percent * f.weight, 0) / totalWeight)
+    : null;
+
+  const strongCount = factors.filter((f) => f.status === 'met').length;
+  const summary = !knowsSomethingPersonal
+    ? 'Add a budget and your academic average to your search for a personalized match score.'
+    : strongCount >= 3
+      ? 'Strong match — everything we know about your situation lines up with this program.'
+      : strongCount === 2
+        ? 'Good match — most factors line up with this program.'
+        : strongCount === 1
+          ? 'Partial match — some factors line up, but check the ones below before committing.'
+          : "Weak match based on what we know — you may want to explore other options.";
+
+  return { percent, factors, summary };
+}
+
+// Positive reasons pulled straight from the factors that actually
+// scored well — every claim traces back to a real number already
+// shown elsewhere on the page, nothing invented for this list.
+function buildWhyMatched(matchScore, result) {
+  const reasons = [];
+  for (const f of matchScore.factors) {
+    if (f.status !== 'met') continue;
+    if (f.label === 'Program & destination') {
+      reasons.push({ title: 'Exact match', detail: 'This is exactly the program and destination you searched for.' });
+    } else if (f.label === 'Budget') {
+      reasons.push({ title: 'Within budget', detail: 'Estimated first-year cost is ~' + Math.round(result.cost.firstYearAED).toLocaleString() + ' AED.' });
+    } else if (f.label === 'Academic requirements') {
+      reasons.push({ title: 'Strong academic fit', detail: 'Your stated average is at or above the approximate entry threshold (~' + result.minGradePercent + '%).' });
+    }
+  }
+  if (reasons.length === 0) {
+    reasons.push({ title: 'Limited info so far', detail: 'Add your budget and academic average to your search to see personalized reasons here.' });
+  }
+  return reasons;
+}
+
+// Honest caveats — always show the general ones so estimates are never
+// mistaken for guarantees; add a specific flag only when the data
+// itself points to something the student should double check.
+function buildConsiderations(row, result, matchScore, usedFallback) {
+  const general = [
+    'Tuition, living, visa, and flight figures are estimates for planning — always confirm the exact amount with the university or embassy before paying anything.',
+    'Admission requirements depend on your specific qualification and grading system, which may not convert directly to the approximate threshold shown here.',
+    'Application deadlines shift year to year — confirm the current date directly with the university before relying on it.'
+  ];
+
+  const flags = [];
+  if (usedFallback) {
+    flags.push("This result isn't an exact match for your search — treat it as a sample, not a recommendation.");
+  }
+  const academicFactor = matchScore.factors.find((f) => f.label === 'Academic requirements');
+  if (academicFactor && academicFactor.status !== 'unknown' && academicFactor.status !== 'met') {
+    flags.push('Your stated average may not directly translate to this university\'s official grading scale — the threshold shown is an approximate equivalent, not the real cutoff. Check the official requirement before ruling this out.');
+  }
+  if (result.budgetStatus === 'over') {
+    flags.push('Estimated first-year cost is significantly above your stated budget. Consider scholarships, a lower-cost destination, or increasing your budget.');
+  }
+
+  return { general, flags };
+}
+
+// A generic, degree-aware application checklist. Informational only —
+// we don't track which documents a student personally already has,
+// since there's no profile/account system yet.
+function buildChecklist(row) {
+  const isGraduate = row.degreeLevel.toLowerCase().includes('master') || row.degreeLevel.toLowerCase().includes('jd');
+  const items = [
+    'Valid passport',
+    isGraduate ? "Bachelor's degree transcript" : 'High-school transcript',
+    isGraduate ? "Bachelor's degree certificate" : 'Graduation certificate',
+    'Personal statement / statement of purpose',
+    '2 academic or professional letters of recommendation',
+    'Passport-style photo'
+  ];
+  if (/ielts|toefl/i.test(row.languageValue)) items.push('English proficiency certificate (IELTS/TOEFL)');
+  if (row.subject === 'law') items.push('LSAT score');
+  return items;
+}
+
+// A 5-step roadmap. Only step 1 reflects real evaluated data (from the
+// match score); steps 2–5 are the same for every student since there's
+// no application-tracking/account system yet — they're informational
+// next steps, not a claim that StudyPath is tracking your progress.
+function buildPlan(row, matchScore) {
+  const academicFactor = matchScore.factors.find((f) => f.label === 'Academic requirements');
+  let eligibilityStatus = 'pending';
+  let eligibilityDetail = 'Add your academic average to your search to check this automatically.';
+  if (academicFactor && academicFactor.status !== 'unknown') {
+    eligibilityStatus = academicFactor.status === 'met' ? 'done' : 'attention';
+    eligibilityDetail = academicFactor.detail;
+  }
+
+  return [
+    { step: 'Check eligibility', status: eligibilityStatus, detail: eligibilityDetail },
+    { step: 'Prepare documents', status: 'todo', detail: 'See the Application Checklist for what you\'ll need.' },
+    { step: 'Apply', status: 'todo', detail: row.deadlineText },
+    { step: 'Visa', status: 'todo', detail: row.visaNote },
+    { step: 'Travel', status: 'todo', detail: 'Book your flight once your visa is approved.' }
+  ];
+}
+
+// A light, honest eligibility note for the existing scholarship card —
+// not a fabricated award percentage, just a read on whether the
+// student's stated average is competitive relative to this program's
+// own admission bar.
+function scholarshipEligibilityNote(row, gradePercent) {
+  if (gradePercent == null) return null;
+  if (gradePercent >= row.minGradePercent + 5) {
+    return 'Your stated average is comfortably above this program\'s approximate admission bar, which is a good sign for merit-based scholarship eligibility — though the scholarship\'s own cutoff may be higher and should be confirmed directly.';
+  }
+  if (gradePercent >= row.minGradePercent) {
+    return 'Your stated average meets the general admission bar. Merit scholarships usually require a higher bar than admission itself — check the scholarship\'s specific criteria.';
+  }
+  return null;
+}
+
+function costBreakdown(row) {
+  const livingAnnual = row.livingAEDMonthly * 12;
+  const firstYear = row.tuitionAED + livingAnnual + row.visaAED + row.flightAED + OTHER_COSTS_AED;
+  const followingYear = row.tuitionAED + livingAnnual;
+  const years = [];
+  for (let y = 1; y <= row.durationYears; y++) years.push(y === 1 ? firstYear : followingYear);
+  return {
+    tuitionAED: row.tuitionAED,
+    livingAEDMonthly: row.livingAEDMonthly,
+    livingAEDAnnual: livingAnnual,
+    visaAED: row.visaAED,
+    flightAED: row.flightAED,
+    otherAED: OTHER_COSTS_AED,
+    firstYearAED: firstYear,
+    followingYearAED: followingYear,
+    totalDegreeAED: firstYear + followingYear * Math.max(row.durationYears - 1, 0),
+    yearByYearAED: years
+  };
+}
+
+function budgetStatus(firstYearAED, budgetAED) {
+  if (!budgetAED) return null;
+  if (firstYearAED <= budgetAED) return 'fits';
+  if (firstYearAED <= budgetAED * 1.15) return 'slightly-over';
+  return 'over';
+}
+
+function rowToResult(row, budgetAED, gradePercent, usedFallback) {
+  const cost = costBreakdown(row);
+  const status = budgetStatus(cost.firstYearAED, budgetAED);
+  const matchScore = computeMatchScore(row, usedFallback, budgetAED, cost.firstYearAED, gradePercent);
+  const deadlineInfo = parseNextDeadline(row.deadlineText, new Date());
+
+  const result = {
+    university: row.universityName,
+    city: row.city,
+    country: row.countryName,
+    countryCode: row.countryCode,
+    subject: row.subjectLabel,
+    degreeLevel: row.degreeLevel,
+    durationYears: row.durationYears,
+    cost,
+    budgetStatus: status,
+    matchScore,
+    minGradePercent: row.minGradePercent,
+    minGradeNote: row.minGradeNote,
+    dataOrigin: row.dataOrigin || 'curated',
+    researchedAt: row.researchedAt || null,
+    tuition: { valueAED: row.tuitionAED, local: row.tuitionLocal, localCurrency: row.tuitionLocalCurrency, note: row.tuitionNote, source: row.tuitionSource, updated: row.tuitionUpdated, confidence: row.tuitionConfidence },
+    living: { valueAEDMonthly: row.livingAEDMonthly, note: row.livingNote, source: row.livingSource, updated: row.livingUpdated, confidence: row.livingConfidence },
+    visa: { valueAED: row.visaAED, note: row.visaNote, source: row.visaSource, updated: row.visaUpdated, confidence: row.visaConfidence },
+    flight: { valueAED: row.flightAED, note: row.flightNote, source: row.flightSource, confidence: row.flightConfidence },
+    workRights: { value: row.workRightsValue, note: row.workRightsNote, source: row.workRightsSource },
+    language: { value: row.languageValue, note: row.languageNote, source: row.languageSource },
+    scholarship: { value: row.scholarshipValue, note: row.scholarshipNote, source: row.scholarshipSource, eligibilityNote: scholarshipEligibilityNote(row, gradePercent) },
+    admission: { note: row.admissionNote, source: row.admissionSource },
+    deadline: {
+      note: row.deadlineText,
+      source: row.deadlineSource,
+      nextDateISO: deadlineInfo ? deadlineInfo.nextDateISO : null,
+      daysRemaining: deadlineInfo ? deadlineInfo.daysRemaining : null
+    }
+  };
+
+  result.whyMatched = buildWhyMatched(matchScore, result);
+  result.considerations = buildConsiderations(row, result, matchScore, usedFallback);
+  result.checklist = buildChecklist(row);
+  result.plan = buildPlan(row, matchScore);
+
+  return result;
+}
+
+const findRowStmt = db.prepare('SELECT * FROM universities WHERE subject = ? AND countryCode = ?');
+
+const insertResearchedStmt = db.prepare(`
+  INSERT INTO universities
+    (countryCode, countryName, countryAliases, universityName, city,
+     subject, subjectLabel, subjectAliases, degreeLevel, durationYears,
+     tuitionAED, tuitionLocal, tuitionLocalCurrency, tuitionNote, tuitionSource, tuitionUpdated, tuitionConfidence,
+     livingAEDMonthly, livingNote, livingSource, livingUpdated, livingConfidence,
+     visaAED, visaNote, visaSource, visaUpdated, visaConfidence,
+     flightAED, flightNote, flightSource, flightConfidence,
+     workRightsValue, workRightsNote, workRightsSource,
+     languageValue, languageNote, languageSource,
+     scholarshipValue, scholarshipNote, scholarshipSource,
+     admissionNote, admissionSource, deadlineText, deadlineSource,
+     minGradePercent, minGradeNote, dataOrigin, researchedAt)
+  VALUES
+    (@countryCode, @countryName, @countryAliases, @universityName, @city,
+     @subject, @subjectLabel, @subjectAliases, @degreeLevel, @durationYears,
+     @tuitionAED, @tuitionLocal, @tuitionLocalCurrency, @tuitionNote, @tuitionSource, @tuitionUpdated, @tuitionConfidence,
+     @livingAEDMonthly, @livingNote, @livingSource, @livingUpdated, @livingConfidence,
+     @visaAED, @visaNote, @visaSource, @visaUpdated, @visaConfidence,
+     @flightAED, @flightNote, @flightSource, @flightConfidence,
+     @workRightsValue, @workRightsNote, @workRightsSource,
+     @languageValue, @languageNote, @languageSource,
+     @scholarshipValue, @scholarshipNote, @scholarshipSource,
+     @admissionNote, @admissionSource, @deadlineText, @deadlineSource,
+     @minGradePercent, @minGradeNote, @dataOrigin, @researchedAt)
+`);
+
+// Full country names for the research prompt — keyed off the same
+// countryCode set used throughout the dataset (loadAliasMaps() has no
+// single canonical name per code readily available at this point, so
+// this small fixed map fills that gap only for the research path).
+const COUNTRY_NAMES = { eg: 'Egypt', uk: 'United Kingdom', us: 'United States', ca: 'Canada', au: 'Australia', my: 'Malaysia', tr: 'Turkey' };
+
+// Resolves a query to the single best-fit row. Tries an exact
+// subject+country match first; if the query instead named a region
+// ("somewhere in Europe") or no country at all, it searches the
+// candidates that do exist and ranks them by the stated preferences
+// (cheap, budget fit, degree level, no-language-test) rather than
+// picking arbitrarily. Only falls back to the sample university if
+// nothing at all matched the subject.
+function findBestRow(subject, countryCode, countryCodes, budgetAED, preferences) {
+  if (subject && countryCode) {
+    const exact = findRowStmt.get(subject, countryCode);
+    if (exact) return { row: exact, usedFallback: false };
+  }
+
+  let rows = subject
+    ? db.prepare('SELECT * FROM universities WHERE subject = ?').all(subject)
+    : db.prepare('SELECT * FROM universities').all();
+
+  if (countryCode) rows = rows.filter((r) => r.countryCode === countryCode);
+  else if (countryCodes && countryCodes.length) rows = rows.filter((r) => countryCodes.includes(r.countryCode));
+
+  if (preferences.degreeLevel) {
+    const wantsGrad = preferences.degreeLevel === 'postgraduate';
+    const filtered = rows.filter((r) => {
+      const lower = r.degreeLevel.toLowerCase();
+      const isGrad = /master|postgraduate|md\b|jd\b/.test(lower);
+      return wantsGrad ? isGrad : !isGrad;
+    });
+    if (filtered.length) rows = filtered;
+  }
+
+  if (preferences.noLanguageTest) {
+    const filtered = rows.filter((r) => !/ielts|toefl/i.test(r.languageValue));
+    if (filtered.length) rows = filtered;
+  }
+
+  if (rows.length) {
+    rows.sort((a, b) => {
+      if (preferences.cheap) return a.tuitionAED - b.tuitionAED;
+      if (budgetAED) {
+        const costA = costBreakdown(a).firstYearAED;
+        const costB = costBreakdown(b).firstYearAED;
+        const fitA = costA <= budgetAED ? 0 : 1;
+        const fitB = costB <= budgetAED ? 0 : 1;
+        if (fitA !== fitB) return fitA - fitB;
+        return costA - costB;
+      }
+      if (preferences.scholarshipWanted) {
+        const scholA = /no dedicated|limited/i.test(a.scholarshipNote) ? 1 : 0;
+        const scholB = /no dedicated|limited/i.test(b.scholarshipNote) ? 1 : 0;
+        if (scholA !== scholB) return scholA - scholB;
+      }
+      return 0;
+    });
+    return { row: rows[0], usedFallback: false };
+  }
+
+  return { row: findRowStmt.get(FALLBACK_SUBJECT, FALLBACK_COUNTRY_CODE), usedFallback: true };
+}
+
+app.get('/api/search', async (req, res) => {
+  const q = (req.query.q || '').toString();
+  const keywords = loadAliasMaps();
+  const parsedQuery = parseQuery(q, keywords);
+  const preferences = parsePreferences(q);
+  const budgetAED = parseBudget(q);
+  const gradePercent = parseGrade(q);
+
+  let { row, usedFallback } = findBestRow(parsedQuery.subject, parsedQuery.countryCode, parsedQuery.countryCodes, budgetAED, preferences);
+  let researchNote = null;
+
+  // Only worth researching live when we know exactly what was asked for
+  // (a specific subject AND a specific named country — not an ambiguous
+  // region) and nothing curated already answers it. A region search
+  // ("somewhere in Europe") already has real candidates to rank via
+  // findBestRow, so it never reaches here with usedFallback still true
+  // unless truly nothing in that region offers the subject.
+  if (usedFallback && parsedQuery.subject && parsedQuery.countryCode) {
+    const countryName = COUNTRY_NAMES[parsedQuery.countryCode];
+    const subjectLabel = parsedQuery.subject.replace(/\b\w/g, (c) => c.toUpperCase());
+    const result = await researchUniversity(parsedQuery.subject, subjectLabel, parsedQuery.countryCode, countryName);
+    if (result.ok) {
+      try {
+        insertResearchedStmt.run(result.row);
+        const freshRow = findRowStmt.get(parsedQuery.subject, parsedQuery.countryCode);
+        if (freshRow) {
+          row = freshRow;
+          usedFallback = false;
+        }
+      } catch (err) {
+        researchNote = `Research succeeded but saving it failed: ${err.message}`;
+      }
+    } else {
+      researchNote = result.reason;
+    }
+  }
+
+  res.json({
+    query: q,
+    parsed: {
+      subject: parsedQuery.subject,
+      countryCode: row.countryCode,
+      region: parsedQuery.region,
+      budgetAED,
+      gradePercent,
+      preferences
+    },
+    usedFallback,
+    researchNote,
+    result: rowToResult(row, budgetAED, gradePercent, usedFallback)
+  });
+});
+
+// Returns every university (optionally filtered by subject/country),
+// each scored with the same transparent match-score logic as
+// /api/search, sorted best-first. This is the shared engine behind
+// the student profile ("N matches"), the shortlist/scorecard, the
+// Dream/Realistic/Safe grouping, "best for X" superlatives, and the
+// budget reverse-search ("what can my budget get me") — all of those
+// are really just different ways of slicing this one ranked list, so
+// there's a single place doing the actual scoring.
+app.get('/api/match', (req, res) => {
+  const subject = req.query.subject ? String(req.query.subject) : null;
+  const countryCode = req.query.countryCode ? String(req.query.countryCode) : null;
+  const degreeLevel = req.query.degreeLevel ? String(req.query.degreeLevel) : null;
+  const budgetAED = req.query.budgetAED ? parseInt(req.query.budgetAED, 10) : null;
+  const gradePercent = req.query.gradePercent ? parseFloat(req.query.gradePercent) : null;
+  const limit = req.query.limit ? Math.max(1, Math.min(50, parseInt(req.query.limit, 10))) : 12;
+
+  let rows = db.prepare('SELECT * FROM universities').all();
+  if (subject) rows = rows.filter((r) => r.subject === subject);
+  if (countryCode) rows = rows.filter((r) => r.countryCode === countryCode);
+  if (degreeLevel) {
+    const wantsGrad = degreeLevel === 'postgraduate';
+    rows = rows.filter((r) => {
+      const isGrad = /master|postgraduate|md\b|jd\b/i.test(r.degreeLevel);
+      return wantsGrad ? isGrad : !isGrad;
+    });
+  }
+
+  const scored = rows.map((row) => {
+    const cost = costBreakdown(row);
+    const matchScore = computeMatchScore(row, false, budgetAED, cost.firstYearAED, gradePercent);
+    const deadlineInfo = parseNextDeadline(row.deadlineText, new Date());
+    return {
+      university: row.universityName,
+      city: row.city,
+      country: row.countryName,
+      countryCode: row.countryCode,
+      subject: row.subjectLabel,
+      subjectKey: row.subject,
+      degreeLevel: row.degreeLevel,
+      durationYears: row.durationYears,
+      cost,
+      budgetStatus: budgetStatus(cost.firstYearAED, budgetAED),
+      matchScore,
+      workRights: { value: row.workRightsValue },
+      scholarship: { value: row.scholarshipValue, note: row.scholarshipNote },
+      deadline: { note: row.deadlineText, daysRemaining: deadlineInfo ? deadlineInfo.daysRemaining : null },
+      minGradePercent: row.minGradePercent
+    };
+  });
+
+  scored.sort((a, b) => {
+    const pa = a.matchScore.percent;
+    const pb = b.matchScore.percent;
+    if (pa == null && pb == null) return a.cost.firstYearAED - b.cost.firstYearAED;
+    if (pa == null) return 1;
+    if (pb == null) return -1;
+    if (pb !== pa) return pb - pa;
+    return a.cost.firstYearAED - b.cost.firstYearAED;
+  });
+
+  res.json({ count: scored.length, results: scored.slice(0, limit) });
+});
+
+// A simple, honest "report outdated information" loop: no accounts or
+// moderation queue, just an append-only local log a maintainer can
+// read later. This is deliberately lightweight — it demonstrates the
+// feedback mechanism without pretending there's a review pipeline
+// behind it.
+function loadReports() {
+  try { return JSON.parse(fs.readFileSync(REPORTS_PATH, 'utf8')); }
+  catch { return []; }
+}
+function saveReports(list) {
+  fs.writeFileSync(REPORTS_PATH, JSON.stringify(list, null, 2));
+}
+
+app.post('/api/report', (req, res) => {
+  const { university, field, comment } = req.body || {};
+  if (!university || !comment) {
+    return res.status(400).json({ error: 'university and comment are required' });
+  }
+  const reports = loadReports();
+  reports.push({ university: String(university), field: field ? String(field) : null, comment: String(comment), at: new Date().toISOString() });
+  saveReports(reports);
+  res.json({ ok: true, totalReports: reports.length });
+});
+
+app.listen(PORT, () => {
+  console.log(`StudyPath backend running at http://localhost:${PORT}`);
+});

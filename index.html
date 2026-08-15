@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>StudyPath — Your path to the right university, made simple</title>
-<link href="fonts/quicksand.css" rel="stylesheet">
+<title>Masari — Find the right university for you.</title>
+<link href="fonts/plusjakartasans.css" rel="stylesheet">
 <link href="motion.css" rel="stylesheet">
 <style>
   :root {
@@ -21,18 +21,26 @@
     --primary: oklch(56% 0.17 258);
     --primary-soft: oklch(94% 0.045 258);
     --primary-text: oklch(42% 0.15 258);
-    --good: oklch(60% 0.14 155);
+    --good: oklch(58% 0.15 155);
     --gradient-a: oklch(70% 0.12 255);
     --gradient-b: oklch(60% 0.14 275);
+    /* Pastel accent family — baby blue / lavender / mint / blush, used to
+       give the "Why Masari" chips visual variety without leaving the
+       app's existing blue-purple brand color. */
+    --baby-blue-bg: oklch(94% 0.035 245); --baby-blue-text: oklch(46% 0.12 250);
+    --lavender-bg: oklch(93% 0.045 305); --lavender-text: oklch(48% 0.13 300);
+    --mint-bg: oklch(92% 0.06 165); --mint-text: oklch(42% 0.1 165);
+    --blush-bg: oklch(93% 0.045 20); --blush-text: oklch(50% 0.12 20);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
-    min-height: 100vh; font-family: 'Quicksand', sans-serif; color: var(--ink);
+    min-height: 100vh; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink);
     background:
       radial-gradient(circle at 85% 0%, oklch(90% 0.05 300 / 0.35) 0%, transparent 42%),
       radial-gradient(circle at 5% 30%, oklch(88% 0.05 258 / 0.4) 0%, transparent 48%),
       linear-gradient(180deg, var(--page-bg-1) 0%, var(--page-bg-2) 100%);
+    overflow-x: hidden;
   }
   a { color: inherit; text-decoration: none; }
   button { font-family: inherit; }
@@ -44,11 +52,10 @@
     background: rgba(255,255,255,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255,255,255,.5); border-radius: 999px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.08);
   }
-  .navbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; color: var(--ink); }
+  .navbar-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; color: var(--ink); }
   .navbar-links { display: none; align-items: center; gap: 30px; }
   .navbar-links a { font-size: 14px; font-weight: 600; color: var(--ink-soft); transition: color .15s; }
   .navbar-links a:hover { color: var(--primary); }
-  .navbar-links a.current { color: var(--primary); }
   @media (min-width: 860px) { .navbar-links { display: flex; } }
 
   /* ---------- Buttons (same family/shape as the app) ---------- */
@@ -60,14 +67,14 @@
   .btn-sm { padding: 10px 20px; font-size: 13px; }
 
   /* ---------- Hero ---------- */
-  .hero { max-width: 900px; margin: 0 auto; padding: 90px 24px 40px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; font-weight: 700; margin-bottom: 28px; }
-  .hero h1 { font-size: 48px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 20px; }
-  .hero h1 .accent { color: var(--primary); display: block; }
-  .hero-sub { font-size: 16.5px; line-height: 1.6; color: var(--ink-muted); max-width: 560px; margin: 0 0 48px; }
+  .hero { max-width: 900px; margin: 0 auto; padding: 84px 24px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; font-weight: 700; margin-bottom: 26px; }
+  .hero h1 { font-size: 50px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px; }
+  .hero h1 .accent { color: var(--primary); }
+  .hero-sub { font-size: 16.5px; line-height: 1.6; color: var(--ink-muted); max-width: 560px; margin: 0 0 44px; }
   @media (max-width: 640px) { .hero h1 { font-size: 34px; } }
 
-  /* ---------- Orb (same liquid-glass component as the app, static/no-input) ---------- */
+  /* ---------- Orb (liquid-glass component, shared with the rest of the app) ---------- */
   @keyframes omBlobA { 0% { transform: translate(-16%,-12%) rotate(0deg) scale(1); border-radius: 58% 42% 47% 53% / 52% 46% 54% 48%; } 50% { transform: translate(14%,10%) rotate(140deg) scale(1.2); border-radius: 44% 56% 61% 39% / 43% 58% 42% 57%; } 100% { transform: translate(-16%,-12%) rotate(360deg) scale(1); border-radius: 58% 42% 47% 53% / 52% 46% 54% 48%; } }
   @keyframes omBlobB { 0% { transform: translate(18%,10%) rotate(0deg) scale(1.06); border-radius: 49% 51% 38% 62% / 60% 41% 59% 40%; } 50% { transform: translate(-12%,-16%) rotate(-120deg) scale(.86); border-radius: 62% 38% 55% 45% / 39% 60% 40% 61%; } 100% { transform: translate(18%,10%) rotate(-360deg) scale(1.06); border-radius: 49% 51% 38% 62% / 60% 41% 59% 40%; } }
   @keyframes omBlobC { 0% { transform: translate(2%,18%) rotate(0deg) scale(.9); border-radius: 53% 47% 62% 38% / 47% 55% 45% 53%; } 50% { transform: translate(-10%,-8%) rotate(160deg) scale(1.16); border-radius: 38% 62% 44% 56% / 58% 43% 57% 42%; } 100% { transform: translate(2%,18%) rotate(360deg) scale(.9); border-radius: 53% 47% 62% 38% / 47% 55% 45% 53%; } }
@@ -75,7 +82,7 @@
   @keyframes omRise { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-7px,0); } }
   @keyframes omSheen { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
   @keyframes omBloom { 0%,100% { opacity:.62; transform: translate(-50%,-50%) scale(1); } 50% { opacity:.9; transform: translate(-50%,-50%) scale(1.1); } }
-  .orb-stage { position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 40px; }
+  .orb-stage { position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
   .bloom { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; border-radius: 999px; background: radial-gradient(closest-side, rgba(186,158,240,.45), rgba(244,178,212,.28) 46%, rgba(169,200,245,.14) 68%, rgba(169,200,245,0) 82%); filter: blur(30px); pointer-events: none; animation: omBloom 8s ease-in-out infinite; }
   .shell { position: relative; width: 108px; height: 108px; cursor: pointer; animation: omRise 10s ease-in-out infinite; transition: transform 260ms ease; }
   .shell:hover { transform: scale(1.05); }
@@ -92,27 +99,80 @@
   .liquid-inset { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1.5px 3px rgba(255,255,255,.95), inset 0 -14px 30px -14px rgba(88,66,140,.35), inset 0 0 0 1px rgba(255,255,255,.55); }
   .orb-icon { position: relative; z-index: 2; color: #8b83a8; }
 
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  /* ---------- Hero demo: orb "morphs" into a search + a matched result ---------- */
+  .hero-demo-stage { position: relative; width: 100%; max-width: 420px; min-height: 172px; margin: 6px auto 0; }
+  .demo-panel {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
+    transition: opacity var(--mo-slow) var(--mo-ease-out), transform var(--mo-slower) var(--mo-ease-spring-soft);
+  }
+  .demo-panel.is-visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .demo-search-pill {
+    display: inline-flex; align-items: center; gap: 12px; text-align: left; max-width: 380px;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid var(--border); border-radius: 22px; padding: 16px 20px;
+    box-shadow: 0 16px 40px oklch(45% 0.07 255 / 0.14); font-size: 14px; line-height: 1.5; color: var(--ink-soft);
+  }
+  .demo-search-pill svg { flex-shrink: 0; color: var(--primary); }
+  .demo-caret { display: inline-block; width: 2px; height: 14px; background: var(--primary); margin-left: 1px; vertical-align: -2px; animation: demoCaretBlink 1s step-end infinite; }
+  @keyframes demoCaretBlink { 50% { opacity: 0; } }
+  .demo-result-card {
+    width: 290px; text-align: left; background: #fff; border: 1px solid var(--border-soft); border-radius: 26px;
+    padding: 20px 22px; box-shadow: 0 24px 54px oklch(45% 0.09 260 / 0.16);
+  }
+  .demo-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .demo-result-uni { font-size: 15.5px; font-weight: 800; margin-bottom: 3px; }
+  .demo-result-meta { font-size: 12.5px; color: var(--ink-muted); }
+  .demo-match-badge { flex-shrink: 0; padding: 5px 11px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .demo-result-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+  .demo-result-price { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .demo-result-price span { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
+  .demo-verified { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--good); }
 
-  /* ---------- Steps section ---------- */
-  .steps-section { background: var(--tile-bg); padding: 90px 24px; }
-  .steps-inner { max-width: 1080px; margin: 0 auto; }
-  .steps-head { text-align: center; margin-bottom: 52px; }
-  .steps-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 10px; }
-  .steps-head p { font-size: 15.5px; color: var(--ink-muted); margin: 0; }
-  .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  @media (max-width: 860px) { .steps-grid { grid-template-columns: 1fr; } }
-  .step-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 24px; padding: 32px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.06); }
-  .step-num { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--primary-soft); color: var(--primary-text); font-weight: 800; font-size: 15px; margin-bottom: 22px; }
-  .step-card svg { color: var(--primary); margin-bottom: 12px; }
-  .step-card h3 { font-size: 18px; font-weight: 700; margin: 0 0 10px; }
-  .step-card p { font-size: 14px; color: var(--ink-muted); line-height: 1.6; margin: 0; }
+  .hero-trust { font-size: 12.5px; color: var(--ink-faint); font-weight: 600; margin: 26px 0 0; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 6px; }
 
-  /* ---------- About / footer ---------- */
-  .about-strip { max-width: 720px; margin: 0 auto; padding: 90px 24px; text-align: center; }
-  .about-strip h2 { font-size: 24px; font-weight: 800; margin: 0 0 14px; }
-  .about-strip p { font-size: 14.5px; color: var(--ink-muted); line-height: 1.7; margin: 0 0 28px; }
-  footer { border-top: 1px solid var(--border-soft); padding: 32px 24px; }
+  /* ---------- Why Masari ---------- */
+  .why-section { max-width: 1120px; margin: 0 auto; padding: 90px 24px 20px; }
+  .section-head { text-align: center; max-width: 560px; margin: 0 auto 48px; }
+  .section-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 10px; }
+  .section-head p { font-size: 15.5px; color: var(--ink-muted); margin: 0; }
+  .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+  .why-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 26px; padding: 28px 24px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.06); }
+  .why-icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 15px; margin-bottom: 18px; }
+  .why-icon.c1 { background: var(--baby-blue-bg); color: var(--baby-blue-text); }
+  .why-icon.c2 { background: var(--mint-bg); color: var(--mint-text); }
+  .why-icon.c3 { background: var(--lavender-bg); color: var(--lavender-text); }
+  .why-icon.c4 { background: var(--blush-bg); color: var(--blush-text); }
+  .why-icon.c5 { background: var(--baby-blue-bg); color: var(--baby-blue-text); }
+  .why-card h3 { font-size: 16px; font-weight: 700; margin: 0 0 8px; line-height: 1.35; }
+  .why-card p { font-size: 13.5px; color: var(--ink-muted); line-height: 1.6; margin: 0; }
+
+  /* ---------- How it works ---------- */
+  .steps-section { background: var(--tile-bg); padding: 90px 24px; margin-top: 70px; }
+  .steps-inner { max-width: 1120px; margin: 0 auto; }
+  .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  @media (max-width: 999px) { .steps-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 24px; padding: 28px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.06); }
+  .step-num { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 13px; background: var(--primary-soft); color: var(--primary-text); font-weight: 800; font-size: 14px; margin-bottom: 18px; }
+  .step-card h3 { font-size: 16.5px; font-weight: 700; margin: 0 0 8px; }
+  .step-card p { font-size: 13.5px; color: var(--ink-muted); line-height: 1.6; margin: 0; }
+
+  /* ---------- Final CTA ---------- */
+  .final-cta { max-width: 1120px; margin: 90px auto 0; padding: 0 24px; }
+  .final-cta-card {
+    position: relative; overflow: hidden; text-align: center; border-radius: 44px; padding: 84px 24px;
+    background:
+      radial-gradient(circle at 22% 22%, oklch(90% 0.07 305 / .65) 0%, transparent 52%),
+      radial-gradient(circle at 80% 78%, oklch(88% 0.08 165 / .5) 0%, transparent 52%),
+      linear-gradient(160deg, oklch(97% 0.015 250), oklch(94.5% 0.025 255));
+    border: 1px solid rgba(255,255,255,.6); box-shadow: 0 34px 80px oklch(45% 0.08 260 / 0.14);
+  }
+  .final-cta-card h2 { position: relative; font-size: 32px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 30px; }
+  @media (max-width: 640px) { .final-cta-card h2 { font-size: 24px; } .final-cta-card { padding: 60px 20px; border-radius: 32px; } }
+
+  footer { border-top: 1px solid var(--border-soft); padding: 32px 24px; margin-top: 90px; }
   .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
   .footer-brand { font-weight: 800; font-size: 15px; color: var(--primary); }
   .footer-note { font-size: 12.5px; color: var(--ink-muted); }
@@ -122,14 +182,14 @@
 
 <nav class="navbar">
   <a class="navbar-brand" href="index.html">
-    StudyPath
+    Masari
   </a>
   <div class="navbar-links">
     <a href="how-it-works.html">How it works</a>
     <a href="features.html">Features</a>
     <a href="about.html">About</a>
   </div>
-  <a class="btn btn-primary btn-sm" href="login.html">Start exploring</a>
+  <a class="btn btn-primary btn-sm" href="login.html">Start Your Search →</a>
 </nav>
 
 <section class="hero">
@@ -137,10 +197,10 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9l-5.6 1.9L12 16.5l-1.9-5.6L4.5 9l5.6-1.5L12 2Z"/></svg>
     AI-powered study abroad discovery
   </div>
-  <h1>Your path to the right university,<span class="accent">made simple.</span></h1>
-  <p class="hero-sub">Tell StudyPath what you want to study, where you want to go, and what you can afford — we'll match you against 210 real, hand-researched universities across 21 countries.</p>
+  <h1>Find the right university <span class="accent">for you.</span></h1>
+  <p class="hero-sub">Tell Masari what you want to study, where you want to go, your grades, and your budget — and we'll find the best options for you.</p>
 
-  <a class="orb-stage" href="login.html" aria-label="Start exploring StudyPath">
+  <div class="orb-stage" aria-hidden="true">
     <div class="bloom"></div>
     <div class="shell">
       <div class="border-ring">
@@ -161,52 +221,127 @@
         </div>
       </div>
     </div>
-  </a>
+  </div>
+
+  <div class="hero-demo-stage" aria-hidden="true">
+    <div class="demo-panel" id="demoSearchPanel">
+      <div class="demo-search-pill">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+        <span><span id="demoTyped"></span><span class="demo-caret"></span></span>
+      </div>
+    </div>
+    <div class="demo-panel" id="demoResultPanel">
+      <div class="demo-result-card">
+        <div class="demo-result-top">
+          <div>
+            <div class="demo-result-uni">Cairo University</div>
+            <div class="demo-result-meta">Medicine · Egypt</div>
+          </div>
+          <div class="demo-match-badge">96% Match</div>
+        </div>
+        <div class="demo-result-bottom">
+          <div class="demo-result-price">AED 42,000<span>/year</span></div>
+          <div class="demo-verified">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            Verified
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hero-trust">210 real, hand-researched universities · 21 countries</p>
 
   <div class="hero-actions">
-    <a class="btn btn-primary" href="login.html">Start exploring</a>
-    <a class="btn btn-outline" href="how-it-works.html">See how it works</a>
+    <a class="btn btn-primary" href="login.html">Start Your Search →</a>
   </div>
 </section>
 
-<section class="steps-section" id="steps">
+<section class="why-section" id="why">
+  <div class="section-head mo-reveal">
+    <h2>Why Masari?</h2>
+    <p>Everything you need to plan a study-abroad application, without the guesswork.</p>
+  </div>
+  <div class="why-grid">
+    <div class="why-card mo-reveal" data-reveal-group="why">
+      <div class="why-icon c1">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".5" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <h3>Find universities that match your requirements</h3>
+      <p>Describe your subject, destination, grades, and budget in plain English — no rigid filters to fill in.</p>
+    </div>
+    <div class="why-card mo-reveal" data-reveal-group="why">
+      <div class="why-icon c2">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10.5h19"/><path d="M6.5 14.5h4"/></svg>
+      </div>
+      <h3>See tuition and estimated costs in AED</h3>
+      <p>Tuition, living costs, visas, and flights — broken down in AED first, on every program.</p>
+    </div>
+    <div class="why-card mo-reveal" data-reveal-group="why">
+      <div class="why-icon c3">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.5 4.3 5.6 4.3 9s-1.5 6.5-4.3 9c-2.8-2.5-4.3-5.6-4.3-9s1.5-6.5 4.3-9Z"/></svg>
+      </div>
+      <h3>Explore universities across different countries</h3>
+      <p>Real, hand-researched programs across 21 countries and counting.</p>
+    </div>
+    <div class="why-card mo-reveal" data-reveal-group="why">
+      <div class="why-icon c4">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3.2v5.4c0 4.6-3 8.7-7 9.9-4-1.2-7-5.3-7-9.9V6.2L12 3Z"/><path d="M9 12.2l2.2 2.2L15.5 10"/></svg>
+      </div>
+      <h3>Distinguish Verified vs Estimated information</h3>
+      <p>Every figure is labeled Verified or Estimated, with a source — never a guess dressed up as fact.</p>
+    </div>
+    <div class="why-card mo-reveal" data-reveal-group="why">
+      <div class="why-icon c5">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="8" height="15" rx="2.2"/><rect x="13.5" y="4.5" width="8" height="15" rx="2.2"/><path d="M6.5 9.5h0M17.5 9.5h0"/></svg>
+      </div>
+      <h3>Compare your best options side-by-side</h3>
+      <p>Shortlist your favorites and compare cost, requirements, and match score in one view.</p>
+    </div>
+  </div>
+</section>
+
+<section class="steps-section" id="how">
   <div class="steps-inner">
-    <div class="steps-head mo-reveal">
-      <h2>From a question to a study plan</h2>
-      <p>Three simple steps to clarity.</p>
+    <div class="section-head mo-reveal">
+      <h2>How it works</h2>
+      <p>From a question to a study plan in four simple steps.</p>
     </div>
     <div class="steps-grid">
       <div class="step-card mo-reveal" data-reveal-group="steps">
         <div class="step-num">01</div>
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
         <h3>Tell us what you want</h3>
-        <p>Use natural language to describe your ideal study destination, budget, and academic background — no rigid filters.</p>
+        <p>Describe your ideal university in your own words.</p>
       </div>
       <div class="step-card mo-reveal" data-reveal-group="steps">
         <div class="step-num">02</div>
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-        <h3>We find your matches</h3>
-        <p>StudyPath scores every relevant program in our curated dataset against your budget and academic average, with the reasoning shown.</p>
+        <h3>Discover your matches</h3>
+        <p>Masari finds universities based on your grades, budget, subject, and destination.</p>
       </div>
       <div class="step-card mo-reveal" data-reveal-group="steps">
         <div class="step-num">03</div>
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        <h3>Make a confident decision</h3>
-        <p>Compare tuition, living costs, visas, scholarships, and admission requirements clearly — every figure sourced, nothing guessed.</p>
+        <h3>Compare your options</h3>
+        <p>See costs, requirements, and important details in one place.</p>
+      </div>
+      <div class="step-card mo-reveal" data-reveal-group="steps">
+        <div class="step-num">04</div>
+        <h3>Make your decision</h3>
+        <p>Save your favorites and choose the path that works best for you.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="about-strip mo-reveal" id="about">
-  <h2>About the data</h2>
-  <p>210 universities across 21 countries — hand-researched with source citations. Searches outside that set can optionally be filled in live by an AI research agent, clearly marked "AI Researched" until reviewed. Nothing here is invented.</p>
-  <a class="btn btn-outline btn-sm" href="about.html">Learn more about StudyPath →</a>
+<section class="final-cta mo-reveal">
+  <div class="final-cta-card">
+    <h2>Your study-abroad journey starts here.</h2>
+    <a class="btn btn-primary" href="login.html">Start Your Search →</a>
+  </div>
 </section>
 
 <footer>
   <div class="footer-inner">
-    <div class="footer-brand">StudyPath</div>
+    <div class="footer-brand">Masari</div>
     <div class="footer-note">Built for UAE students planning to study abroad.</div>
   </div>
 </footer>
@@ -214,6 +349,46 @@
 <script src="motion.js"></script>
 <script>
   Motion.revealOnScroll('.mo-reveal', { each: 90 });
+
+  /* Hero demo loop: orb "morphs" into a typed search query, then into a
+     matched result card, then resets — a passive, looping demonstration
+     of what Masari actually does, not just a static screenshot. */
+  (function () {
+    const DEMO_QUERY = 'Medicine in Egypt under 60,000 AED with a 96% average';
+    const typedEl = document.getElementById('demoTyped');
+    const searchPanel = document.getElementById('demoSearchPanel');
+    const resultPanel = document.getElementById('demoResultPanel');
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function typeText(el, text, speed) {
+      el.textContent = '';
+      for (let i = 0; i < text.length; i++) {
+        el.textContent += text[i];
+        await sleep(speed);
+      }
+    }
+
+    async function loop() {
+      if (Motion.reduced) {
+        typedEl.textContent = DEMO_QUERY;
+        searchPanel.classList.add('is-visible');
+        return;
+      }
+      while (true) {
+        searchPanel.classList.remove('is-visible');
+        resultPanel.classList.remove('is-visible');
+        await sleep(700);
+        searchPanel.classList.add('is-visible');
+        await typeText(typedEl, DEMO_QUERY, 32);
+        await sleep(700);
+        searchPanel.classList.remove('is-visible');
+        await sleep(350);
+        resultPanel.classList.add('is-visible');
+        await sleep(3200);
+      }
+    }
+    loop();
+  })();
 </script>
 </body>
 </html>

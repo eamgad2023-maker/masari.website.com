@@ -121,6 +121,15 @@
     <div class="auth-form-title" id="authTitle">Create an account</div>
     <div class="auth-form-sub" id="authSub">Save your universities, comparisons, and cost plans to your account so they're there whenever you come back — on any device.</div>
 
+    <div class="auth-demo-box" id="alreadySignedIn" style="display:none">
+      <b>You're already signed in</b> as <span id="alreadySignedInEmail"></span> on this device.
+      <br>
+      <button class="auth-demo-fill" id="alreadySignedInContinue" type="button">Continue to StudyPath</button>
+      &nbsp;·&nbsp;
+      <button class="auth-demo-fill" id="alreadySignedInLogout" type="button">Log out</button>
+    </div>
+
+    <div id="loginFormArea">
     <div class="auth-demo-box">
       <b>Just exploring?</b> Skip the form and jump straight into a real demo account.
       <br><button class="auth-demo-fill" id="authDemoFill" type="button">Continue with a demo account</button>
@@ -173,6 +182,7 @@
 
       <div class="auth-switch" id="authSwitch">Already have an account? <a href="login?mode=signin">Log in</a></div>
     </form>
+    </div>
   </div>
 </div>
 
@@ -190,13 +200,40 @@ const BACKEND_URL = window.STUDYPATH_CONFIG.BACKEND_URL;
 // erroring.
 const GOOGLE_CLIENT_ID = '509148510340-umi7jifvku6jevi7e8gkrtd3qorrk1hv.apps.googleusercontent.com';
 
-// Already signed in on this device — no reason to show the form again.
-// Left unverified deliberately (no network round trip on every visit);
-// app.html itself re-verifies the token against the backend and bounces
-// back here if it's stale.
-if (localStorage.getItem('studypath_auth_token')) {
-  window.location.href = 'app.html';
+// Already signed in on this device — rather than silently redirecting
+// straight to app.html (which felt like the page "flashed and
+// disappeared" with no way to log out or even see it happened), show
+// an explicit "you're already signed in" state with a way to continue
+// or log out right here. Verified against the backend first so a
+// stale/expired token doesn't claim you're signed in when you're not.
+const existingToken = localStorage.getItem('studypath_auth_token');
+if (existingToken) {
+  fetch(BACKEND_URL + '/api/auth/me', { headers: { Authorization: 'Bearer ' + existingToken } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((body) => {
+      if (!body) {
+        localStorage.removeItem('studypath_auth_token');
+        localStorage.removeItem('studypath_auth_user');
+        return;
+      }
+      document.getElementById('alreadySignedInEmail').textContent = body.user.email;
+      document.getElementById('alreadySignedIn').style.display = 'block';
+      document.getElementById('loginFormArea').style.display = 'none';
+    })
+    .catch(() => {
+      // Can't reach the backend to verify — don't claim "already signed
+      // in" without confirmation, just show the normal form.
+    });
 }
+document.getElementById('alreadySignedInContinue').addEventListener('click', () => {
+  window.location.href = 'app.html';
+});
+document.getElementById('alreadySignedInLogout').addEventListener('click', () => {
+  localStorage.removeItem('studypath_auth_token');
+  localStorage.removeItem('studypath_auth_user');
+  document.getElementById('alreadySignedIn').style.display = 'none';
+  document.getElementById('loginFormArea').style.display = '';
+});
 
 const isSignin = new URLSearchParams(location.search).get('mode') === 'signin';
 if (isSignin) {

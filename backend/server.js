@@ -8,13 +8,18 @@
 
 const path = require('path');
 const fs = require('fs');
-require('dotenv').config();
+// Explicit path rather than the default cwd-relative lookup — this file
+// can be launched with a working directory outside backend/ (e.g. `node
+// backend/server.js` from the repo root), which would otherwise silently
+// skip .env instead of loading it.
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const { DatabaseSync } = require('node:sqlite');
 const { researchUniversity, researchUniversityOpenQuery } = require('./research');
 const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
+const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth } = require('./auth');
 
 const db = new DatabaseSync(path.join(__dirname, 'studypath.db'));
 
@@ -33,6 +38,9 @@ function ensureSeeded() {
   console.log(`Database was empty — auto-seeded ${count} universities.`);
 }
 ensureSeeded();
+// users table lives alongside universities but is never touched by
+// seedDatabase()'s drop-and-recreate, so accounts survive a reseed.
+ensureUsersTable(db);
 
 const PORT = process.env.PORT || 3000;
 const FALLBACK_SUBJECT = 'medicine';
@@ -46,6 +54,28 @@ const OTHER_COSTS_AED = 2500;
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+app.post('/api/auth/signup', (req, res) => {
+  const result = signup(db, req.body || {});
+  if (!result.ok) return res.status(400).json({ error: result.error });
+  res.json({ user: result.user, token: result.token });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const result = login(db, req.body || {});
+  if (!result.ok) return res.status(401).json({ error: result.error });
+  res.json({ user: result.user, token: result.token });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  const result = await loginWithGoogle(db, (req.body || {}).accessToken);
+  if (!result.ok) return res.status(401).json({ error: result.error });
+  res.json({ user: result.user, token: result.token });
+});
+
+app.get('/api/auth/me', requireAuth(db), (req, res) => {
+  res.json({ user: req.user });
+});
 
 // Countries StudyPath recognizes by name even before any university row
 // exists for them — unlike subjects (purely DB-derived, since new

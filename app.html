@@ -878,7 +878,7 @@
         <div style="width:52px;height:52px;border-radius:999px;background:linear-gradient(135deg, var(--gradient-a), var(--gradient-b));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:17px;flex-shrink:0">SP</div>
         <div style="flex:1">
           <div style="font-size:16px;font-weight:700">Your StudyPath profile</div>
-          <div style="font-size:12.5px;color:var(--ink-muted)">Saved on this device only — no account needed</div>
+          <div style="font-size:12.5px;color:var(--ink-muted)" id="profileAccountLine">Study preferences are saved on this device</div>
         </div>
         <button class="icon-btn mobile-only-gear" id="profileMobileSettings" title="Settings" type="button" style="flex-shrink:0">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -983,6 +983,16 @@
     <div style="font-size:20px;font-weight:800">Settings</div>
 
     <div class="card" style="padding:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:2px">Account</div>
+          <div style="font-size:12.5px;color:var(--ink-muted)" id="settingsAccountEmail">—</div>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="settingsLogout" type="button">Log out</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:20px">
       <div class="settings-row" style="margin-bottom:14px">
         <div class="settings-row-icon">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2c0 2-2.5 1.8-2.5 4"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>
@@ -1067,6 +1077,53 @@
 // Update this if the laptop's LAN IP changes, or swap it for the
 // deployed Render URL once that's live.
 const BACKEND_URL = "http://localhost:3000";
+
+/* =============================================================
+   AUTH GATE
+   ============================================================= */
+// No token, no app — bounce to login before anything else runs. The
+// token itself is only checked for *presence* here (fast, no network
+// round trip); a tampered/expired one still gets rejected the first
+// time it's actually used against the backend (see authFetch below).
+const authToken = localStorage.getItem('studypath_auth_token');
+if (!authToken) {
+  window.location.href = 'login.html';
+  throw new Error('Not signed in — redirecting to login.');
+}
+let currentUser = null;
+try { currentUser = JSON.parse(localStorage.getItem('studypath_auth_user')); } catch {}
+
+function logOut() {
+  localStorage.removeItem('studypath_auth_token');
+  localStorage.removeItem('studypath_auth_user');
+  window.location.href = 'login.html';
+}
+
+// Confirms the stored token is still valid (not expired/tampered) and
+// refreshes currentUser from the server's record rather than trusting
+// the locally-cached copy indefinitely.
+async function verifySession() {
+  try {
+    const res = await fetch(BACKEND_URL + '/api/auth/me', {
+      headers: { Authorization: 'Bearer ' + authToken }
+    });
+    if (!res.ok) { logOut(); return; }
+    const data = await res.json();
+    currentUser = data.user;
+    localStorage.setItem('studypath_auth_user', JSON.stringify(currentUser));
+    renderAccountInfo();
+  } catch {
+    // Backend unreachable — stay on the cached session rather than
+    // logging the student out over a network blip.
+  }
+}
+
+function renderAccountInfo() {
+  if (!currentUser) return;
+  if (el.settingsAccountEmail) el.settingsAccountEmail.textContent = currentUser.email;
+  const profileLine = document.getElementById('profileAccountLine');
+  if (profileLine) profileLine.textContent = 'Signed in as ' + currentUser.email + ' — study preferences are saved on this device';
+}
 
 async function fetchResults(query) {
   const res = await fetch(BACKEND_URL + "/api/search?q=" + encodeURIComponent(query));
@@ -1188,7 +1245,7 @@ const el = {};
   'screenProfile','profileMobileSettings','pfSubject','pfBudget','pfGrade','pfCountry','pfDegree','pfSave','pfClear','pfSummary',
   'screenPlanner','plannerBack','plannerSubtitle','plannerPct','plannerBar','plannerSteps',
   'screenCost','costBack','costSubtitle','costCurrencyToggle','costSummary','costRows',
-  'screenSettings','settingsBack','settingsCurrencyToggle','settingsSavedSearches','settingsSavedSearchesEmpty','settingsGoProfile','settingsClearData',
+  'screenSettings','settingsBack','settingsCurrencyToggle','settingsSavedSearches','settingsSavedSearchesEmpty','settingsGoProfile','settingsClearData','settingsAccountEmail','settingsLogout',
   'screenAdvisor','advisorChatArea','advisorEmpty','advisorMessages','advisorSuggestions','advisorInput','advisorSendBtn',
   'toast'
 ].forEach((id) => { el[id] = document.getElementById(id); });
@@ -2102,6 +2159,9 @@ function renderSettingsSavedSearches() {
   });
 }
 el.settingsGoProfile.addEventListener('click', () => showScreen('profile'));
+el.settingsLogout.addEventListener('click', () => {
+  if (confirm('Log out of StudyPath on this device?')) logOut();
+});
 el.settingsClearData.addEventListener('click', () => {
   if (!confirm('Clear all saved data from this device? This removes your profile, saved universities, comparisons, saved searches, and checklist progress. This can\'t be undone.')) return;
   [PROFILE_KEY, SHORTLIST_KEY, COMPARE_KEY, SEARCHES_KEY, CURRENCY_KEY, PLANNER_KEY].forEach((k) => localStorage.removeItem(k));
@@ -2409,7 +2469,7 @@ document.querySelectorAll('.dash-pill[data-dash-tab]').forEach((btn) => btn.addE
    ============================================================= */
 el.navSearchBtn.addEventListener('click', () => showScreen('home'));
 el.navBell.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
-el.navSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); });
+el.navSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
 el.navProfile.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
 
 el.bnHome.addEventListener('click', () => showScreen('home'));
@@ -2426,15 +2486,15 @@ el.dashNavCompare.addEventListener('click', async () => { showScreen('compare');
 el.compareAddBtn.addEventListener('click', () => showScreen(currentMatches.length ? 'results' : 'home'));
 el.dashNavSaved.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
 el.dashNavProfile.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
-el.dashNavSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); });
+el.dashNavSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
 el.dashNavAdvisor.addEventListener('click', () => openAdvisor());
 el.dashBellBtn.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
-el.dashGearBtn.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); });
+el.dashGearBtn.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
 el.dashAskBtn.addEventListener('click', () => openAdvisor());
 el.dashCtaBtn.addEventListener('click', () => openAdvisor());
 el.dashSeeAll.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
 el.dashHoldingMode.addEventListener('change', () => renderDashboard());
-el.profileMobileSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); });
+el.profileMobileSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
 el.settingsBack.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
 el.plannerBack.addEventListener('click', () => { if (currentDetail) renderDetails(currentDetail); showScreen('details'); });
 el.costBack.addEventListener('click', () => { if (currentDetail) renderDetails(currentDetail); showScreen('details'); });
@@ -2444,6 +2504,8 @@ el.costBack.addEventListener('click', () => { if (currentDetail) renderDetails(c
    ============================================================= */
 populateProfileSelects();
 fillProfileForm(loadProfile());
+renderAccountInfo();
+verifySession();
 showScreen('home');
 </script>
 </body>

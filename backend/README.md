@@ -20,6 +20,21 @@ CORS, and dotenv). `npm run seed` creates `studypath.db` and fills it
 with the curated tuition/visa/flight/cost-of-living data from
 `data/seed-data.json` (70 real, sourced universities — 10 per country).
 
+## Accounts / login
+
+The login page (`login.html`) creates real accounts on this server — a
+`users` table in the same SQLite database, with bcrypt-hashed passwords
+and JWT session tokens. This needs a `JWT_SECRET` in `.env` (any random
+string; generate one with
+`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+Without it, the server still runs but logs a warning and falls back to
+an insecure default — fine to poke around with locally, not fine for
+anything real.
+
+"Continue with Google" is optional and configured separately, directly
+in `login.html` (see the `GOOGLE_CLIENT_ID` comment near the top of its
+`<script>`) — it's used entirely client-side, not via `.env`.
+
 ## Running it
 
 ```

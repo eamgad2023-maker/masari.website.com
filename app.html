@@ -1301,6 +1301,7 @@ const COMPARE_KEY = 'studypath_compare_ids';
 const SEARCHES_KEY = 'studypath_saved_searches';
 const CURRENCY_KEY = 'studypath_currency';
 const PLANNER_KEY = 'studypath_planner_checklist';
+const PLANNER_STEPS_KEY = 'studypath_planner_steps_done';
 
 function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch { return fallback; } }
 function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); scheduleSyncToServer(); }
@@ -1325,6 +1326,19 @@ function togglePlannerChecklistItem(univId, index) {
   if (checked.has(index)) checked.delete(index); else checked.add(index);
   all[univId] = [...checked];
   saveJSON(PLANNER_KEY, all);
+  return all[univId];
+}
+
+// Self-reported completion for the steps we have no way to verify
+// automatically (Apply / Visa / Travel) — the student marks them done
+// themselves, we never fabricate a status for these.
+function loadPlannerStepsDone() { return loadJSON(PLANNER_STEPS_KEY, {}); }
+function togglePlannerStepDone(univId, stepName) {
+  const all = loadPlannerStepsDone();
+  const done = new Set(all[univId] || []);
+  if (done.has(stepName)) done.delete(stepName); else done.add(stepName);
+  all[univId] = [...done];
+  saveJSON(PLANNER_STEPS_KEY, all);
   return all[univId];
 }
 
@@ -2214,14 +2228,22 @@ function openPlanner(r) {
   const univId = r.university + '|' + (r.countryCode || '') + '|' + r.subject;
   const checkedCount = (loadPlannerChecklist()[univId] || []).length;
   const totalChecklist = r.checklist.length;
+  const manuallyDone = new Set(loadPlannerStepsDone()[univId] || []);
+  const SELF_REPORT_STEPS = ['Apply', 'Visa', 'Travel'];
 
-  // "Prepare documents" is the one step the user can actually complete
-  // themselves (via the checklist below) — reflect that in its status
-  // instead of leaving it stuck on the server's static 'todo'.
+  // "Prepare documents" reflects the checklist below. "Apply", "Visa" and
+  // "Travel" have no way for us to verify automatically, so the student
+  // marks them done themselves — we never fabricate their status. "Check
+  // eligibility" stays purely server-computed from real match data.
   const steps = r.plan.map((step) => {
-    if (step.step !== 'Prepare documents') return step;
-    const status = checkedCount >= totalChecklist && totalChecklist > 0 ? 'done' : checkedCount > 0 ? 'attention' : 'todo';
-    return Object.assign({}, step, { status });
+    if (step.step === 'Prepare documents') {
+      const status = checkedCount >= totalChecklist && totalChecklist > 0 ? 'done' : checkedCount > 0 ? 'attention' : 'todo';
+      return Object.assign({}, step, { status });
+    }
+    if (SELF_REPORT_STEPS.includes(step.step)) {
+      return Object.assign({}, step, { status: manuallyDone.has(step.step) ? 'done' : step.status });
+    }
+    return step;
   });
 
   const doneCount = steps.filter((s) => s.status === 'done').length;
@@ -2245,6 +2267,7 @@ function openPlanner(r) {
         '<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14.5px;font-weight:700;color:' + (step.status === 'todo' || step.status === 'pending' ? 'var(--ink-faint)' : 'var(--ink)') + '">' + step.step + '</div></div>' +
         '<div style="font-size:12.5px;color:var(--ink-muted);margin-top:2px">' + step.detail + '</div>' +
         (step.step === 'Prepare documents' ? checklistBlock(r.checklist, univId) : '') +
+        (SELF_REPORT_STEPS.includes(step.step) ? markStepDoneButton(step.step, step.status === 'done') : '') +
       '</div>';
     el.plannerSteps.appendChild(wrap);
   });
@@ -2271,12 +2294,26 @@ function checklistBlock(items, univId) {
       '<div style="font-size:13px;color:' + (checked.has(i) ? 'var(--ink-faint);text-decoration:line-through' : 'var(--ink-soft)') + '">' + label + '</div></button>').join('') +
     '</div>';
 }
+function markStepDoneButton(stepName, isDone) {
+  return '<button type="button" class="mark-step-btn" data-mark-step="' + stepName + '" style="margin-top:10px;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;font-size:12.5px;font-weight:700;color:' + (isDone ? 'var(--primary)' : 'var(--ink-muted)') + '">' +
+    '<div style="width:18px;height:18px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;' + (isDone ? 'color:#fff;background:var(--primary);border:1.5px solid var(--primary)' : 'color:var(--ink-muted);background:#fff;border:1.5px solid oklch(85% 0.015 255)') + '">' + (isDone ? '✓' : '') + '</div>' +
+    (isDone ? 'Marked as done' : 'Mark as done') +
+    '</button>';
+}
 el.plannerSteps.addEventListener('click', (e) => {
-  const btn = e.target.closest('.checklist-item-btn');
-  if (!btn || !currentDetail) return;
-  const wrap = btn.closest('[data-checklist-wrap]');
-  togglePlannerChecklistItem(wrap.getAttribute('data-univ-id'), parseInt(btn.getAttribute('data-checklist-item'), 10));
-  openPlanner(currentDetail);
+  const checklistBtn = e.target.closest('.checklist-item-btn');
+  if (checklistBtn && currentDetail) {
+    const wrap = checklistBtn.closest('[data-checklist-wrap]');
+    togglePlannerChecklistItem(wrap.getAttribute('data-univ-id'), parseInt(checklistBtn.getAttribute('data-checklist-item'), 10));
+    openPlanner(currentDetail);
+    return;
+  }
+  const markBtn = e.target.closest('.mark-step-btn');
+  if (markBtn && currentDetail) {
+    const univId = currentDetail.university + '|' + (currentDetail.countryCode || '') + '|' + currentDetail.subject;
+    togglePlannerStepDone(univId, markBtn.getAttribute('data-mark-step'));
+    openPlanner(currentDetail);
+  }
 });
 
 /* =============================================================

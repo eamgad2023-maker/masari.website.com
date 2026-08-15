@@ -812,7 +812,15 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
       workRights: { value: row.workRightsValue },
       scholarship: { value: row.scholarshipValue, note: row.scholarshipNote, eligibilityNote: scholarshipEligibilityNote(row, gradePercent) },
       deadline: { note: row.deadlineText, daysRemaining: deadlineInfo ? deadlineInfo.daysRemaining : null },
-      minGradePercent: row.minGradePercent
+      minGradePercent: row.minGradePercent,
+      dataOrigin: row.dataOrigin || 'curated',
+      // Same trust metadata rowToResult() gives the Details screen, kept
+      // lightweight (no notes/local-currency) since Results/Compare/Saved
+      // cards only need to render a confidence badge, not the full cost card.
+      tuition: { source: row.tuitionSource, updated: row.tuitionUpdated, confidence: row.tuitionConfidence },
+      living: { source: row.livingSource, updated: row.livingUpdated, confidence: row.livingConfidence },
+      visa: { source: row.visaSource, updated: row.visaUpdated, confidence: row.visaConfidence },
+      flight: { source: row.flightSource, confidence: row.flightConfidence }
     };
   });
 

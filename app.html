@@ -782,7 +782,8 @@
         </div>
       </div>
 
-      <div id="resultsChips" class="scroll-chips" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"></div>
+      <div id="resultsInterpretation" style="font-size:12.5px;color:var(--ink-muted);margin-top:14px"></div>
+      <div id="resultsChips" class="scroll-chips" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"></div>
     </div>
 
     <div class="results-layout" style="display:grid;grid-template-columns:252px 1fr;gap:26px;margin-top:24px">
@@ -1376,7 +1377,7 @@ const el = {};
   'dashBellBtn','dashGearBtn','dashAskBtn','dashHoldingMode','dashHoldingValue','dashHoldingNote',
   'dashWatchlistTabs','dashWatchlistRows','dashCtaBtn','dashSeeAll','dashPortfolioGrid','dashChartPills','dashChartWrap','dashChartSvg','dashChartTooltip',
   'screenResults','resultsMobileBar','resultsMobileBack','resultsMobileTitle','resultsFilterBtn','resultsFilterSheetPanel','filterSheetClose','filterSheetApplyBtn','filterSheetScrim',
-  'resultsSearchInput','resultsSearchBtn','resultsChips','resultsFilters','resultsCount','resultsGrid',
+  'resultsSearchInput','resultsSearchBtn','resultsInterpretation','resultsChips','resultsFilters','resultsCount','resultsGrid',
   'resultsNavBell','resultsNavSettings','resultsNavProfile',
   'screenDetails','backToResults','detHeroCard','detName','detSub','detMatchBadge','detMatchBar','detPhotoPlaceholder','detCompareBtn','detSaveBtn','detPlannerBtn','detCostBtn','detGrid','detAccordion','detWhy','detConsider',
   'detStickyActions','detStickySave','detStickyCompare',
@@ -1581,10 +1582,36 @@ el.filterSheetApplyBtn.addEventListener('click', closeFilterSheet);
 el.filterSheetScrim.addEventListener('click', closeFilterSheet);
 el.resultsMobileBack.addEventListener('click', () => showScreen('home'));
 
+// Always tells the student back what we heard, in plain English, so a
+// misparse is visible before they act on results built from it — not
+// just for structured queries, open-ended ones get this too.
+function renderParsedSummary(parsed, usedFallback) {
+  const parts = [];
+  if (parsed.subject) parts.push(subjectLabel(parsed.subject));
+  if (parsed.countryCode) parts.push('in ' + countryLabel(parsed.countryCode));
+  else if (parsed.region) parts.push('somewhere in ' + parsed.region.replace(/\b\w/g, (c) => c.toUpperCase()));
+  if (parsed.budgetAED) parts.push('under ' + fmtAED(parsed.budgetAED) + '/yr');
+  if (parsed.gradePercent != null) parts.push('with a ' + parsed.gradePercent + '% average');
+  const p = parsed.preferences || {};
+  if (p.degreeLevel) parts.push(p.degreeLevel === 'postgraduate' ? 'postgraduate' : "bachelor's level");
+  if (p.cheap) parts.push('prioritizing cheapest options');
+  if (p.nearDubai) parts.push('close to Dubai');
+  if (p.scholarshipWanted) parts.push('with real scholarships');
+  if (p.noLanguageTest) parts.push('no language test required');
+
+  if (!parts.length) {
+    el.resultsInterpretation.textContent = "We couldn't pick out specific details from that — showing our best overall matches. Use the filters below to narrow it down.";
+    return;
+  }
+  el.resultsInterpretation.innerHTML = 'We understood your search as: <b style="color:var(--ink-soft)">' + parts.join(', ') + '</b>' +
+    (usedFallback ? ' — though nothing matched exactly, so we\'re showing a related sample.' : '. Not right? Adjust the filters below.');
+}
+
 async function openResultsFor(response, query) {
   lastParsed = response.parsed;
   el.resultsSearchInput.value = query;
   el.resultsMobileTitle.textContent = query;
+  renderParsedSummary(response.parsed, response.usedFallback);
 
   if (response.usedFallback) {
     showToast("No exact match — showing a related sample");
@@ -1732,7 +1759,7 @@ function renderResultsGrid(params) {
         '</div>' +
         matchBarHtml(band, m.matchScore.percent) +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">' +
-          '<div class="tile"><div class="tile-label">Tuition</div><div class="tile-value">' + fmtAED(m.cost.tuitionAED) + '/yr</div></div>' +
+          '<div class="tile"><div class="tile-label">Tuition</div><div class="tile-value">' + fmtAED(m.cost.tuitionAED) + '/yr</div>' + confidenceTag(m.tuition) + '</div>' +
           '<div class="tile"><div class="tile-label">First-year cost</div><div class="tile-value">' + fmtAED(m.cost.firstYearAED) + '</div></div>' +
         '</div>' +
         '<div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:4px"><b>Post-study work:</b> ' + m.workRights.value + '</div>' +
@@ -1747,7 +1774,7 @@ function renderResultsGrid(params) {
         '</div>' +
         matchBarHtml(band, m.matchScore.percent) +
         '<div class="mcard-stats">' +
-          '<div class="tile"><div class="tile-label">Tuition</div><div class="tile-value">' + fmtAED(m.cost.tuitionAED) + '/yr</div></div>' +
+          '<div class="tile"><div class="tile-label">Tuition</div><div class="tile-value">' + fmtAED(m.cost.tuitionAED) + '/yr</div>' + confidenceTag(m.tuition) + '</div>' +
           '<div class="tile"><div class="tile-label">Living cost</div><div class="tile-value">' + fmtAED(m.cost.livingAEDAnnual) + '/yr</div></div>' +
         '</div>' +
         (m.minGradePercent != null ? '<div class="mcard-line"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg><span><b>Min. grade:</b> ' + m.minGradePercent + '%</span></div>' : '') +
@@ -1791,7 +1818,7 @@ function toggleShortlist(m) {
   const id = itemId(m);
   let list = loadShortlist();
   if (list.some((s) => s.id === id)) list = list.filter((s) => s.id !== id);
-  else list.push({ id, university: m.university, city: m.city, country: m.country, subject: m.subject, subjectKey: m.subjectKey || m.subject, countryCode: m.countryCode, cost: m.cost, matchScore: m.matchScore, workRights: m.workRights, deadline: m.deadline, scholarship: m.scholarship });
+  else list.push({ id, university: m.university, city: m.city, country: m.country, subject: m.subject, subjectKey: m.subjectKey || m.subject, countryCode: m.countryCode, cost: m.cost, matchScore: m.matchScore, workRights: m.workRights, deadline: m.deadline, scholarship: m.scholarship, tuition: m.tuition, living: m.living, visa: m.visa, flight: m.flight });
   saveShortlist(list);
 }
 function toggleCompareId(m) {
@@ -1990,20 +2017,35 @@ function fmtSourceDate(iso) {
   if (isNaN(d)) return null;
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+// Color-coded age of the *Updated date — a second, independent read of
+// trust alongside Verified/Estimated: a field can be "Verified" but old,
+// which matters just as much as whether it was ever verified at all.
+function freshnessInfo(iso) {
+  if (!iso) return { color: 'var(--ink-faint)', label: 'Unknown age' };
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return { color: 'var(--ink-faint)', label: 'Unknown age' };
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (days < 30) return { color: 'var(--good)', label: 'Checked recently' };
+  if (days < 180) return { color: 'oklch(75% 0.15 85)', label: 'Checked ' + Math.round(days / 30) + ' months ago' };
+  if (days < 365) return { color: 'oklch(65% 0.17 55)', label: 'Getting old — checked ' + Math.round(days / 30) + ' months ago' };
+  return { color: 'oklch(55% 0.18 25)', label: 'Stale — checked over a year ago' };
+}
 function confidenceTag(field) {
   if (!field || !field.confidence) return '';
   const isVerified = field.confidence === 'verified';
   const dateStr = fmtSourceDate(field.updated);
+  const fresh = freshnessInfo(field.updated);
   const label = (isVerified ? 'Verified' : 'Estimated') + (dateStr ? ' · ' + dateStr : '');
-  const title = field.source ? ('Source: ' + field.source).replace(/"/g, '&quot;') : '';
-  return '<span class="confidence-tag ' + (isVerified ? 'is-verified' : 'is-estimated') + '"' + (title ? ' title="' + title + '"' : '') + '>' + label + '</span>';
+  const title = ((field.source ? 'Source: ' + field.source + '. ' : '') + fresh.label).replace(/"/g, '&quot;');
+  const dot = '<span style="display:inline-block;width:6px;height:6px;border-radius:999px;background:' + fresh.color + ';margin-right:4px"></span>';
+  return '<span class="confidence-tag ' + (isVerified ? 'is-verified' : 'is-estimated') + '" title="' + title + '">' + dot + label + '</span>';
 }
 function itemIdFromResult(r) { return (lastParsed && lastParsed.subject ? lastParsed.subject : r.subject.toLowerCase()) + '|' + (r.countryCode || (lastParsed && lastParsed.countryCode) || ''); }
 function toggleShortlistFromResult(r) {
   const id = itemIdFromResult(r);
   let list = loadShortlist();
   if (list.some((s) => s.id === id)) list = list.filter((s) => s.id !== id);
-  else list.push({ id, university: r.university, city: r.city, country: r.country, subject: r.subject, subjectKey: lastParsed ? lastParsed.subject : r.subject.toLowerCase(), countryCode: r.countryCode, cost: r.cost, matchScore: r.matchScore, workRights: r.workRights, deadline: r.deadline, scholarship: r.scholarship });
+  else list.push({ id, university: r.university, city: r.city, country: r.country, subject: r.subject, subjectKey: lastParsed ? lastParsed.subject : r.subject.toLowerCase(), countryCode: r.countryCode, cost: r.cost, matchScore: r.matchScore, workRights: r.workRights, deadline: r.deadline, scholarship: r.scholarship, tuition: r.tuition, living: r.living, visa: r.visa, flight: r.flight });
   saveShortlist(list);
 }
 function toggleCompareIdFromResult(r) {
@@ -2049,6 +2091,7 @@ async function renderCompare() {
   const metrics = [
     ['Match score', (x) => x.matchScore.percent != null ? x.matchScore.percent + '%' : '—'],
     ['Tuition', (x) => fmtAED(x.tuition ? x.tuition.valueAED : x.cost.tuitionAED) + '/yr'],
+    ['Data confidence', (x) => x.tuition ? (confidenceTag(x.tuition) || '<span style="color:var(--ink-faint)">—</span>') : '<span style="color:var(--ink-faint)">—</span>'],
     ['Living cost', (x) => fmtAED(x.cost.livingAEDAnnual) + '/yr'],
     ['First-year cost', (x) => fmtAED(x.cost.firstYearAED)],
     ['Total degree cost', (x) => fmtAED(x.cost.totalDegreeAED)],
@@ -2146,7 +2189,7 @@ function renderSaved() {
       '<div class="saved-row-desktop" style="padding:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">' +
         '<div style="flex:1;min-width:180px"><div style="font-size:15px;font-weight:700">' + s.university + '</div><div style="font-size:12px;color:var(--ink-muted)">' + s.city + ', ' + s.country + ' · ' + s.subject + '</div></div>' +
         matchBadgeHtml(band, s.matchScore.percent) +
-        '<div style="min-width:110px"><div class="tile-label">First-year cost</div><div style="font-size:13.5px;font-weight:700">' + fmtAED(s.cost.firstYearAED) + '</div></div>' +
+        '<div style="min-width:110px"><div class="tile-label">First-year cost</div><div style="font-size:13.5px;font-weight:700">' + fmtAED(s.cost.firstYearAED) + '</div>' + confidenceTag(s.tuition) + '</div>' +
         '<div style="min-width:120px"><div class="tile-label">Deadline</div><div style="font-size:13.5px;font-weight:700">' + (s.deadline.daysRemaining != null ? s.deadline.daysRemaining + 'd left' : s.deadline.note) + '</div></div>' +
         '<div style="display:flex;gap:8px">' + actionsHtml + '</div>' +
       '</div>' +
@@ -2156,7 +2199,7 @@ function renderSaved() {
           matchBadgeHtml(band, s.matchScore.percent) +
         '</div>' +
         '<div class="mcard-stats">' +
-          '<div class="tile"><div class="tile-label">First-year cost</div><div class="tile-value">' + fmtAED(s.cost.firstYearAED) + '</div></div>' +
+          '<div class="tile"><div class="tile-label">First-year cost</div><div class="tile-value">' + fmtAED(s.cost.firstYearAED) + '</div>' + confidenceTag(s.tuition) + '</div>' +
           '<div class="tile"><div class="tile-label">Deadline</div><div class="tile-value">' + (s.deadline.daysRemaining != null ? s.deadline.daysRemaining + 'd left' : s.deadline.note) + '</div></div>' +
         '</div>' +
         '<div class="mcard-actions" style="justify-content:flex-start">' + actionsHtml + '</div>' +

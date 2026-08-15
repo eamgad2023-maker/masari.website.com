@@ -12,7 +12,11 @@
 // plain-text answer — capped at a few rounds so a single chat turn
 // can't run away in cost.
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+// gemini-flash-latest's free-tier quota was exhausted almost
+// immediately during testing (20 requests/day) — gemini-flash-lite is
+// a separate quota bucket (per-project-per-model) and is the model
+// Google positions for exactly this kind of light, cheap chat use.
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const TIMEOUT_MS = 25000;
 const MAX_TOOL_ROUNDS = 4;
@@ -144,6 +148,20 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
           if (res.status === 503) return { ok: false, reason: "The AI model is under heavy demand right now — please try again in a moment." };
           const body = await res.text().catch(() => '');
           console.error('Gemini API error', res.status, body.slice(0, 500));
+          if (res.status === 429) {
+            // Distinguish a per-day quota exhaustion (retrying is
+            // pointless until it resets) from a per-minute rate limit
+            // (worth trying again shortly) — the quotaId in the error
+            // body says which, so the message doesn't tell someone to
+            // "try again" when that can't possibly help for hours.
+            const isDailyQuota = /PerDay/i.test(body);
+            return {
+              ok: false,
+              reason: isDailyQuota
+                ? "The Advisor has hit its free daily limit with Gemini for today. It'll work again once the quota resets, or you can enable billing on the Gemini API key for a higher limit."
+                : "The Advisor is being rate-limited by Gemini right now — please wait a minute and try again."
+            };
+          }
           return { ok: false, reason: `The AI Advisor hit an error talking to Gemini (status ${res.status}). Please try again.` };
         }
         payload = await res.json();

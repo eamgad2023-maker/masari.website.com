@@ -17,6 +17,7 @@ const express = require('express');
 const cors = require('cors');
 const { DatabaseSync } = require('node:sqlite');
 const { researchUniversity, researchUniversityOpenQuery } = require('./research');
+const { getUniversityImage } = require('./images');
 const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
 const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth } = require('./auth');
@@ -872,6 +873,17 @@ function loadReports() {
 function saveReports(list) {
   fs.writeFileSync(REPORTS_PATH, JSON.stringify(list, null, 2));
 }
+
+// Looked up on-demand (not baked into rowToResult) since it's a network
+// call to Wikipedia — the frontend requests it after the rest of a
+// university's real data has already rendered, and shows nothing rather
+// than blocking on it.
+app.get('/api/university-image', async (req, res) => {
+  const name = (req.query.name || '').toString();
+  if (!name) return res.status(400).json({ error: 'name is required' });
+  const image = await getUniversityImage(name);
+  res.json({ image });
+});
 
 app.post('/api/report', (req, res) => {
   const { university, field, comment } = req.body || {};

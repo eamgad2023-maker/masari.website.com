@@ -1870,8 +1870,35 @@ async function openDetails(matchOrDetail, sourceRect) {
   } : null);
 }
 
+// Real campus photos come from Wikipedia and are only ever shown when
+// the backend confirmed a confident name+topic match (images.js) —
+// anything uncertain falls back to the same honest "no photo on file"
+// placeholder this screen always showed before, never a guess.
+function renderDetailPhotoPlaceholder() {
+  el.detPhotoPlaceholder.style.cssText = 'height:180px;border-radius:16px;background:repeating-linear-gradient(135deg, oklch(95% 0.012 250), oklch(95% 0.012 250) 12px, oklch(97.3% 0.008 250) 12px, oklch(97.3% 0.008 250) 24px);display:flex;align-items:center;justify-content:center;margin-bottom:18px';
+  el.detPhotoPlaceholder.innerHTML = '<div style="font-family:monospace;font-size:12.5px;color:oklch(55% 0.015 260)">no campus photo on file — figures below are all real, sourced data</div>';
+}
+function renderDetailPhoto(image, universityName) {
+  el.detPhotoPlaceholder.style.cssText = 'border-radius:16px;overflow:hidden;margin-bottom:18px;position:relative';
+  el.detPhotoPlaceholder.innerHTML =
+    '<img src="' + image.url + '" alt="' + universityName.replace(/"/g, '&quot;') + '" style="width:100%;height:180px;object-fit:cover;display:block;background:var(--tile-bg)" loading="lazy" onerror="renderDetailPhotoPlaceholder()">' +
+    '<div style="position:absolute;bottom:0;right:0;font-size:10px;color:#fff;background:oklch(20% 0 0 / 0.55);padding:3px 8px;border-top-left-radius:8px">Photo: Wikipedia' + (image.confidence === 'moderate' ? ' · match not fully certain' : '') + '</div>';
+}
+let detailPhotoRequestFor = null;
+async function loadDetailPhoto(r) {
+  detailPhotoRequestFor = r.university;
+  renderDetailPhotoPlaceholder();
+  try {
+    const res = await fetch(BACKEND_URL + '/api/university-image?name=' + encodeURIComponent(r.university));
+    const data = await res.json();
+    if (detailPhotoRequestFor !== r.university) return; // navigated away before this resolved
+    if (data.image && data.image.found) renderDetailPhoto(data.image, r.university);
+  } catch { /* network hiccup — keep the honest placeholder */ }
+}
+
 function renderDetails(r) {
   el.detName.textContent = r.university;
+  loadDetailPhoto(r);
   el.detSub.textContent = r.degreeLevel + ' · ' + r.subject + ' · ' + r.city + ', ' + r.country;
   const band = bandInfo(r.matchScore.percent);
   el.detMatchBadge.innerHTML = matchBadgeHtml(band, r.matchScore.percent);

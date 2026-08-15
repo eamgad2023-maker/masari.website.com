@@ -3,6 +3,7 @@ node_modules/
 backend/studypath.db
 backend/.env
 backend/data/reports.json
+backend/data/image-cache.json
 android/
 .gradle/
 *.apk

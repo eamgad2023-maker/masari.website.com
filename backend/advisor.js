@@ -12,7 +12,7 @@
 // plain-text answer — capped at a few rounds so a single chat turn
 // can't run away in cost.
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const TIMEOUT_MS = 25000;
 const MAX_TOOL_ROUNDS = 4;
@@ -119,30 +119,41 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
   let convo = toGeminiContents(messages);
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     let payload;
-    try {
-      const res = await fetch(`${API_URL}?key=${apiKey}`, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: convo,
-          tools
-        })
-      });
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        return { ok: false, reason: `Gemini API returned ${res.status}: ${body.slice(0, 300)}` };
+    // The free-tier Gemini model genuinely returns transient 503 "high
+    // demand" errors under normal use — a few retries with backoff
+    // absorb those instead of surfacing a flaky error bubble for
+    // something that would have worked a couple seconds later.
+    const RETRY_DELAYS_MS = [700, 1500, 3000];
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        const res = await fetch(`${API_URL}?key=${apiKey}`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: system }] },
+            contents: convo,
+            tools
+          })
+        });
+        if (!res.ok) {
+          if (res.status === 503 && attempt < RETRY_DELAYS_MS.length) { await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt])); continue; }
+          if (res.status === 503) return { ok: false, reason: "The AI model is under heavy demand right now — please try again in a moment." };
+          const body = await res.text().catch(() => '');
+          console.error('Gemini API error', res.status, body.slice(0, 500));
+          return { ok: false, reason: `The AI Advisor hit an error talking to Gemini (status ${res.status}). Please try again.` };
+        }
+        payload = await res.json();
+        break;
+      } catch (err) {
+        if (err.name === 'AbortError') return { ok: false, reason: `Advisor timed out after ${TIMEOUT_MS / 1000}s` };
+        return { ok: false, reason: `Advisor request failed: ${err.message}` };
+      } finally {
+        clearTimeout(timeout);
       }
-      payload = await res.json();
-    } catch (err) {
-      if (err.name === 'AbortError') return { ok: false, reason: `Advisor timed out after ${TIMEOUT_MS / 1000}s` };
-      return { ok: false, reason: `Advisor request failed: ${err.message}` };
-    } finally {
-      clearTimeout(timeout);
     }
 
     const candidate = payload.candidates && payload.candidates[0];
@@ -176,7 +187,10 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
       }
       return { functionResponse: { name: functionCall.name, response: { result } } };
     });
-    convo.push({ role: 'function', parts: responseParts });
+    // The API rejects role: "function" ("Role 'function' is not
+    // supported... use SYSTEM, USER, MODEL...") despite older docs
+    // describing it — function responses go back as a 'user' turn.
+    convo.push({ role: 'user', parts: responseParts });
   }
 
   return { ok: true, reply: "I looked into a few things but couldn't wrap up within my tool-call limit for this turn — try asking a narrower question." };

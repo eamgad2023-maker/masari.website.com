@@ -6,7 +6,8 @@
   "scripts": {
     "seed": "node seed.js",
     "start": "node server.js",
-    "refresh": "node refresh.js"
+    "refresh": "node refresh.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=22.5.0"

@@ -1,0 +1,8 @@
+/* Quicksand — self-hosted (downloaded from Google Fonts), Latin subset, variable weight file used across weights 300-700. */
+@font-face {
+  font-family: 'Quicksand';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('Quicksand-Variable.woff2') format('woff2-variations'), url('Quicksand-Variable.woff2') format('woff2');
+}

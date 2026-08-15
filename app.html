@@ -1067,16 +1067,14 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
 <script src="motion.js"></script>
 <script>
 /* =============================================================
    BACKEND CONNECTION
    ============================================================= */
-// Local-network address for the mobile app build (Capacitor's WebView
-// has its own "localhost" that isn't the laptop running the backend).
-// Update this if the laptop's LAN IP changes, or swap it for the
-// deployed Render URL once that's live.
-const BACKEND_URL = "http://localhost:3000";
+// Set in config.js (different per build target — see that file).
+const BACKEND_URL = window.STUDYPATH_CONFIG.BACKEND_URL;
 
 /* =============================================================
    AUTH GATE
@@ -1084,7 +1082,7 @@ const BACKEND_URL = "http://localhost:3000";
 // No token, no app — bounce to login before anything else runs. The
 // token itself is only checked for *presence* here (fast, no network
 // round trip); a tampered/expired one still gets rejected the first
-// time it's actually used against the backend (see authFetch below).
+// time it's actually used against the backend (see /api/sync calls below).
 const authToken = localStorage.getItem('studypath_auth_token');
 if (!authToken) {
   window.location.href = 'login.html';
@@ -1094,6 +1092,7 @@ let currentUser = null;
 try { currentUser = JSON.parse(localStorage.getItem('studypath_auth_user')); } catch {}
 
 function logOut() {
+  clearTimeout(syncDebounceTimer);
   localStorage.removeItem('studypath_auth_token');
   localStorage.removeItem('studypath_auth_user');
   window.location.href = 'login.html';
@@ -1122,7 +1121,75 @@ function renderAccountInfo() {
   if (!currentUser) return;
   if (el.settingsAccountEmail) el.settingsAccountEmail.textContent = currentUser.email;
   const profileLine = document.getElementById('profileAccountLine');
-  if (profileLine) profileLine.textContent = 'Signed in as ' + currentUser.email + ' — study preferences are saved on this device';
+  if (profileLine) profileLine.textContent = 'Signed in as ' + currentUser.email + ' — saved to your account';
+}
+
+/* =============================================================
+   ACCOUNT SYNC
+   ============================================================= */
+// Everything the student's saved lives in a handful of localStorage
+// keys (see SYNCED_KEYS below, declared alongside PROFILE_KEY etc.).
+// saveJSON()/saveCurrencyPref() are the only two functions that ever
+// write those keys, so hooking sync into just those two chokepoints
+// covers profile, shortlist, compare list, saved searches, currency,
+// and planner checklist progress without touching each feature
+// individually. Last-write-wins, debounced client-side — see the
+// comment on the /api/sync routes in server.js for why that's enough.
+const SYNCED_KEYS = ['studypath_profile', 'studypath_shortlist', 'studypath_compare_ids', 'studypath_saved_searches', 'studypath_currency', 'studypath_planner_checklist'];
+let syncDebounceTimer = null;
+
+function collectSyncBundle() {
+  const bundle = {};
+  for (const k of SYNCED_KEYS) bundle[k] = localStorage.getItem(k);
+  return bundle;
+}
+function applySyncBundle(bundle) {
+  for (const k of SYNCED_KEYS) {
+    if (bundle[k] == null) localStorage.removeItem(k);
+    else localStorage.setItem(k, bundle[k]);
+  }
+}
+
+async function syncToServer() {
+  try {
+    await fetch(BACKEND_URL + '/api/sync', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+      body: JSON.stringify({ data: collectSyncBundle() })
+    });
+  } catch {
+    // Offline / backend down — local write already succeeded either
+    // way, this is just a best-effort mirror to the account.
+  }
+}
+function scheduleSyncToServer() {
+  clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = setTimeout(syncToServer, 800);
+}
+
+// Pulls this account's saved data down and makes it the local state —
+// called once at boot, after login, so a returning student sees their
+// data on a fresh device instead of an empty app. A brand-new account
+// has nothing saved yet, in which case this seeds the server from
+// whatever's already in localStorage (usually nothing, but preserves
+// anything saved before this student had an account).
+async function syncFromServer() {
+  try {
+    const res = await fetch(BACKEND_URL + '/api/sync', { headers: { Authorization: 'Bearer ' + authToken } });
+    if (!res.ok) return;
+    const body = await res.json();
+    if (body.data) {
+      applySyncBundle(body.data);
+      currency = loadCurrencyPref();
+      fillProfileForm(loadProfile());
+      renderProfileSummary();
+      if (el.screenSaved && el.screenSaved.classList.contains('active')) renderSaved();
+    } else {
+      syncToServer();
+    }
+  } catch {
+    // Offline / backend down — keep working from whatever's local.
+  }
 }
 
 async function fetchResults(query) {
@@ -1178,7 +1245,7 @@ const CURRENCY_KEY = 'studypath_currency';
 const PLANNER_KEY = 'studypath_planner_checklist';
 
 function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch { return fallback; } }
-function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); scheduleSyncToServer(); }
 
 function loadProfile() { return loadJSON(PROFILE_KEY, null); }
 function saveProfile(p) { saveJSON(PROFILE_KEY, p); }
@@ -1189,7 +1256,7 @@ function saveCompareIds(list) { saveJSON(COMPARE_KEY, list); }
 function loadSavedSearches() { return loadJSON(SEARCHES_KEY, []); }
 function saveSavedSearches(list) { saveJSON(SEARCHES_KEY, list); }
 function loadCurrencyPref() { return localStorage.getItem(CURRENCY_KEY) || 'AED'; }
-function saveCurrencyPref(v) { localStorage.setItem(CURRENCY_KEY, v); }
+function saveCurrencyPref(v) { localStorage.setItem(CURRENCY_KEY, v); scheduleSyncToServer(); }
 
 // Real per-university document checklist progress — the user's own
 // checked/unchecked state, not a simulated submission status.
@@ -2163,9 +2230,10 @@ el.settingsLogout.addEventListener('click', () => {
   if (confirm('Log out of StudyPath on this device?')) logOut();
 });
 el.settingsClearData.addEventListener('click', () => {
-  if (!confirm('Clear all saved data from this device? This removes your profile, saved universities, comparisons, saved searches, and checklist progress. This can\'t be undone.')) return;
+  if (!confirm('Clear all saved data from your account? This removes your profile, saved universities, comparisons, saved searches, and checklist progress — everywhere you\'re signed in. This can\'t be undone.')) return;
   [PROFILE_KEY, SHORTLIST_KEY, COMPARE_KEY, SEARCHES_KEY, CURRENCY_KEY, PLANNER_KEY].forEach((k) => localStorage.removeItem(k));
   currency = loadCurrencyPref();
+  syncToServer();
   showToast('All saved data cleared');
   fillProfileForm(loadProfile());
   renderProfileSummary();
@@ -2506,6 +2574,7 @@ populateProfileSelects();
 fillProfileForm(loadProfile());
 renderAccountInfo();
 verifySession();
+syncFromServer();
 showScreen('home');
 </script>
 </body>

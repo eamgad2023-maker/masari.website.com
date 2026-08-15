@@ -17,40 +17,48 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 const TIMEOUT_MS = 25000;
 const MAX_TOOL_ROUNDS = 4;
 
-const TOOLS = [
-  {
-    name: 'search_universities',
-    description: 'Search and rank real universities in the StudyPath database. Returns a scored, sorted list. Use this to compare options, find the cheapest programs, filter by country/subject/degree level, or find ones with a real dedicated scholarship.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        subject: { type: 'string', description: 'One of: medicine, business, engineering, pharmacy, computer science, law, nursing, dentistry, architecture, psychology, finance, data science. Omit to search all subjects.' },
-        countryCode: { type: 'string', description: 'One of: eg, uk, us, ca, au, my, tr. Omit to search all countries.' },
-        degreeLevel: { type: 'string', enum: ['bachelor', 'postgraduate'] },
-        budgetAED: { type: 'number', description: 'Max first-year budget in AED, if the student mentioned one.' },
-        gradePercent: { type: 'number', description: "Student's academic average as a percent, if mentioned." },
-        scholarshipsOnly: { type: 'boolean', description: 'true to only return universities with a real, dedicated scholarship on file.' },
-        limit: { type: 'number', description: 'Max results to return, default 12, max 50.' }
+// Both the tool schema (below) and the system prompt describe the
+// dataset's actual size and coverage — built fresh from deps.getDatasetStats()
+// on every turn rather than a hardcoded number, so this can never go
+// stale again the way the old "70 universities across 7 countries" text
+// did after the dataset grew to 210 across 21 countries without anyone
+// updating this file.
+function buildTools(stats) {
+  return [
+    {
+      name: 'search_universities',
+      description: 'Search and rank real universities in the StudyPath database. Returns a scored, sorted list. Use this to compare options, find the cheapest programs, filter by country/subject/degree level, or find ones with a real dedicated scholarship.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          subject: { type: 'string', description: `One of: ${stats.subjects.join(', ')}. Omit to search all subjects.` },
+          countryCode: { type: 'string', description: `One of: ${stats.countryCodes.join(', ')}. Omit to search all countries.` },
+          degreeLevel: { type: 'string', enum: ['bachelor', 'postgraduate'] },
+          budgetAED: { type: 'number', description: 'Max first-year budget in AED, if the student mentioned one.' },
+          gradePercent: { type: 'number', description: "Student's academic average as a percent, if mentioned." },
+          scholarshipsOnly: { type: 'boolean', description: 'true to only return universities with a real, dedicated scholarship on file.' },
+          limit: { type: 'number', description: 'Max results to return, default 12, max 50.' }
+        }
+      }
+    },
+    {
+      name: 'get_university_detail',
+      description: 'Get full real detail for one specific university by its subject+countryCode key (tuition, living cost, visa, post-study work rights, language/admission requirements, document checklist, scholarship, deadline). Use this after search_universities to dig into one specific result, or when the student names a school from their saved list.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          subject: { type: 'string' },
+          countryCode: { type: 'string' },
+          gradePercent: { type: 'number' }
+        },
+        required: ['subject', 'countryCode']
       }
     }
-  },
-  {
-    name: 'get_university_detail',
-    description: 'Get full real detail for one specific university by its subject+countryCode key (tuition, living cost, visa, post-study work rights, language/admission requirements, document checklist, scholarship, deadline). Use this after search_universities to dig into one specific result, or when the student names a school from their saved list.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        subject: { type: 'string' },
-        countryCode: { type: 'string' },
-        gradePercent: { type: 'number' }
-      },
-      required: ['subject', 'countryCode']
-    }
-  }
-];
+  ];
+}
 
-function buildSystemPrompt(profile, shortlist) {
-  let prompt = `You are the StudyPath Advisor, a chat assistant inside StudyPath — a study-abroad planning app for students in the UAE. You have two tools that query a real, curated database of 70 universities across 7 countries (Egypt, UK, USA, Canada, Australia, Malaysia, Turkey).
+function buildSystemPrompt(profile, shortlist, stats) {
+  let prompt = `You are the StudyPath Advisor, a chat assistant inside StudyPath — a study-abroad planning app for students in the UAE. You have two tools that query a real, curated database of ${stats.total} universities across ${stats.countryCodes.length} countries.
 
 Rules:
 - Never state a tuition figure, deadline, scholarship amount, visa cost, or admission requirement unless it came back from a tool call in this conversation. If you haven't called a tool yet for what's being asked, call one before answering.
@@ -77,8 +85,10 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
   if (!apiKey) return { ok: false, reason: 'The AI Advisor isn\'t configured on this backend yet (no ANTHROPIC_API_KEY set).' };
   if (!Array.isArray(messages) || !messages.length) return { ok: false, reason: 'No message provided.' };
 
-  const { queryUniversities, getUniversityDetail } = deps;
-  const system = buildSystemPrompt(profile, shortlist);
+  const { queryUniversities, getUniversityDetail, getDatasetStats } = deps;
+  const stats = getDatasetStats();
+  const system = buildSystemPrompt(profile, shortlist, stats);
+  const tools = buildTools(stats);
   let convo = messages.map((m) => ({ role: m.role, content: m.content }));
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -94,7 +104,7 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
           'x-api-key': apiKey,
           'anthropic-version': '2023-06-01'
         },
-        body: JSON.stringify({ model: MODEL, max_tokens: 1024, system, tools: TOOLS, messages: convo })
+        body: JSON.stringify({ model: MODEL, max_tokens: 1024, system, tools, messages: convo })
       });
       if (!res.ok) {
         const body = await res.text().catch(() => '');

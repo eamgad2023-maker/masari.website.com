@@ -1,0 +1,194 @@
+/* =============================================================
+   StudyPath Motion System
+   Shared animation tokens + reusable utility classes.
+   Vanilla CSS only — no animation libraries.
+
+   Every animation here should communicate one of: interaction,
+   hierarchy, state change, navigation, loading, or discovery.
+   ============================================================= */
+
+:root {
+  /* ---------- Durations ---------- */
+  --mo-instant: 100ms;
+  --mo-fast: 180ms;
+  --mo-base: 320ms;
+  --mo-slow: 520ms;
+  --mo-slower: 780ms;
+
+  /* ---------- Easing ---------- */
+  --mo-ease-standard: cubic-bezier(.4, 0, .2, 1);
+  --mo-ease-out: cubic-bezier(.16, .84, .32, 1);
+  --mo-ease-in: cubic-bezier(.4, 0, 1, 1);
+  /* Spring-like curves — a touch of overshoot, never bouncy/cartoonish. */
+  --mo-ease-spring: cubic-bezier(.22, 1.26, .36, 1);
+  --mo-ease-spring-soft: cubic-bezier(.34, 1.1, .4, 1);
+
+  /* ---------- Blur amounts (used for depth / enter-exit) ---------- */
+  --mo-blur-sm: 4px;
+  --mo-blur-md: 10px;
+  --mo-blur-lg: 20px;
+
+  /* ---------- Hover / press distances ---------- */
+  --mo-lift-sm: -2px;
+  --mo-lift-md: -4px;
+  --mo-lift-lg: -8px;
+  --mo-press-scale: .97;
+  --mo-hover-scale: 1.012;
+
+  /* ---------- Radii (shared with existing design system) ---------- */
+  --mo-radius-sm: 10px;
+  --mo-radius-md: 16px;
+  --mo-radius-lg: 24px;
+  --mo-radius-xl: 30px;
+  --mo-radius-pill: 999px;
+
+  /* ---------- Stagger ---------- */
+  --mo-stagger-step: 55ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mo-instant: 0ms;
+    --mo-fast: 0ms;
+    --mo-base: 0ms;
+    --mo-slow: 0ms;
+    --mo-slower: 0ms;
+    --mo-stagger-step: 0ms;
+  }
+}
+
+/* =============================================================
+   SCROLL REVEAL
+   Applied by motion.js via IntersectionObserver. Elements start
+   hidden+offset+blurred, then settle to sharp/in-place once seen.
+   ============================================================= */
+.mo-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(6px);
+  transition:
+    opacity var(--mo-slow) var(--mo-ease-out),
+    transform var(--mo-slow) var(--mo-ease-out),
+    filter var(--mo-slow) var(--mo-ease-out);
+  will-change: opacity, transform, filter;
+}
+.mo-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+/* Cheap per-item stagger for small fixed-size groups (CSS-only fallback;
+   motion.js overrides with transition-delay for larger/dynamic groups). */
+.mo-reveal-group > .mo-reveal:nth-child(1) { transition-delay: calc(var(--mo-stagger-step) * 0); }
+.mo-reveal-group > .mo-reveal:nth-child(2) { transition-delay: calc(var(--mo-stagger-step) * 1); }
+.mo-reveal-group > .mo-reveal:nth-child(3) { transition-delay: calc(var(--mo-stagger-step) * 2); }
+.mo-reveal-group > .mo-reveal:nth-child(4) { transition-delay: calc(var(--mo-stagger-step) * 3); }
+.mo-reveal-group > .mo-reveal:nth-child(5) { transition-delay: calc(var(--mo-stagger-step) * 4); }
+.mo-reveal-group > .mo-reveal:nth-child(6) { transition-delay: calc(var(--mo-stagger-step) * 5); }
+.mo-reveal-group > .mo-reveal:nth-child(7) { transition-delay: calc(var(--mo-stagger-step) * 6); }
+.mo-reveal-group > .mo-reveal:nth-child(8) { transition-delay: calc(var(--mo-stagger-step) * 7); }
+
+/* =============================================================
+   CARD HOVER — premium lift + depth. Opt-in via class so static
+   info cards (Details cost/requirements etc.) stay still.
+   ============================================================= */
+.mo-card-hover {
+  transition:
+    transform var(--mo-base) var(--mo-ease-out),
+    box-shadow var(--mo-base) var(--mo-ease-out),
+    border-color var(--mo-base) var(--mo-ease-out);
+}
+.mo-card-hover:hover {
+  transform: translateY(var(--mo-lift-md)) scale(var(--mo-hover-scale));
+  box-shadow: 0 22px 44px oklch(45% 0.08 260 / 0.14);
+}
+
+/* =============================================================
+   BUTTONS / PILLS — physical feedback: lift on hover, compress
+   on press, elegant focus glow. Applied globally to existing
+   .btn / .pill / .icon-btn / .avatar-btn classes.
+   ============================================================= */
+.btn, .pill, .icon-btn, .avatar-btn, .sheet-close, .advisor-fab, .advisor-send-btn, .chip-remove {
+  transition:
+    transform var(--mo-fast) var(--mo-ease-out),
+    box-shadow var(--mo-fast) var(--mo-ease-out),
+    background var(--mo-fast) var(--mo-ease-standard),
+    color var(--mo-fast) var(--mo-ease-standard),
+    border-color var(--mo-fast) var(--mo-ease-standard);
+}
+.btn:hover, .pill:hover:not(.active), .icon-btn:hover {
+  transform: translateY(var(--mo-lift-sm));
+}
+.btn:active, .pill:active, .icon-btn:active, .avatar-btn:active, .advisor-fab:active {
+  transform: scale(var(--mo-press-scale));
+}
+.btn-primary:hover { box-shadow: 0 12px 28px oklch(55% 0.17 258 / 0.32); }
+.btn:focus-visible, .pill:focus-visible, .icon-btn:focus-visible, .avatar-btn:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px oklch(65% 0.14 258 / 0.28);
+}
+
+/* Loading state for the primary search button (shows a soft internal
+   sheen instead of a static disabled look). */
+.btn.is-loading {
+  position: relative; color: transparent !important; pointer-events: none;
+}
+.btn.is-loading::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px;
+  margin: -8px 0 0 -8px; border-radius: 999px;
+  border: 2px solid rgba(255,255,255,.5); border-top-color: #fff;
+  animation: mo-spin .7s linear infinite;
+}
+.btn-outline.is-loading::after, .btn-ghost.is-loading::after {
+  border-color: oklch(56% 0.17 258 / 0.25); border-top-color: var(--primary, #2f6fed);
+}
+@keyframes mo-spin { to { transform: rotate(360deg); } }
+
+/* =============================================================
+   SKELETON LOADING — shimmering placeholder blocks.
+   ============================================================= */
+.mo-skeleton {
+  position: relative; overflow: hidden; background: oklch(94% 0.015 258);
+  border-radius: var(--mo-radius-sm);
+}
+.mo-skeleton::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, oklch(99% 0.005 258 / .8), transparent);
+  transform: translateX(-100%);
+  animation: mo-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes mo-shimmer { 100% { transform: translateX(100%); } }
+
+/* =============================================================
+   SCREEN TRANSITIONS — used by showScreen() in app.html.
+   ============================================================= */
+.screen.mo-screen-enter {
+  animation: mo-screen-in var(--mo-base) var(--mo-ease-out) both;
+}
+@keyframes mo-screen-in {
+  0%   { opacity: 0; transform: translateY(10px); filter: blur(var(--mo-blur-sm)); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* =============================================================
+   FLOATING PARTICLES around the idle orb.
+   ============================================================= */
+@keyframes mo-particle-float {
+  0%   { transform: translate3d(0,0,0) scale(1); opacity: .55; }
+  50%  { transform: translate3d(var(--mo-px, 10px), var(--mo-py, -14px), 0) scale(1.15); opacity: .9; }
+  100% { transform: translate3d(0,0,0) scale(1); opacity: .55; }
+}
+.mo-particle {
+  position: absolute; border-radius: 999px; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.95), rgba(190,170,240,.35) 60%, transparent 75%);
+  animation: mo-particle-float var(--mo-dur, 6s) ease-in-out infinite;
+  animation-delay: var(--mo-delay, 0s);
+  transition: opacity var(--mo-slow) var(--mo-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-reveal { opacity: 1; transform: none; filter: none; transition: none; }
+  .mo-particle { animation: none; }
+  .btn:hover, .pill:hover, .icon-btn:hover, .mo-card-hover:hover { transform: none; }
+}

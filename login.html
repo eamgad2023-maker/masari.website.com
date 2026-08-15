@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Create an account — StudyPath</title>
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
+<script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -176,9 +177,8 @@
 </div>
 
 <script>
-// Same convention as app.html: a plain hardcoded origin per deployment
-// target, no build-time config.
-const BACKEND_URL = 'http://localhost:3000';
+// Set in config.js (different per build target — see that file).
+const BACKEND_URL = window.STUDYPATH_CONFIG.BACKEND_URL;
 
 // To enable "Continue with Google": create an OAuth 2.0 Client ID
 // (type "Web application") at

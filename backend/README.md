@@ -18,7 +18,7 @@ npm run seed
 `npm install` downloads the small libraries the server uses (Express,
 CORS, and dotenv). `npm run seed` creates `studypath.db` and fills it
 with the curated tuition/visa/flight/cost-of-living data from
-`data/seed-data.json` (70 real, sourced universities — 10 per country).
+`data/seed-data.json` (210 real, sourced universities — 10 per country, across 21 countries).
 
 ## Accounts / login
 
@@ -60,7 +60,7 @@ the values), then re-run `npm run seed` to reload the database. Restart
 ## Optional: live research for anything not in the curated list (AI agent)
 
 By default, searching for a subject+country combo that isn't one of the
-70 curated universities falls back to showing a sample result (Cairo
+210 curated universities falls back to showing a sample result (Cairo
 University / Medicine), exactly as before. You can optionally turn on
 a live research agent that fills those gaps automatically:
 
@@ -81,7 +81,7 @@ once, not on every search.
 Results found this way are marked `dataOrigin: "ai-researched"` (shown
 in the UI as "🔎 Freshly researched — not yet human-reviewed") rather
 than `"curated"`, since they haven't been manually checked the way the
-original 70 were. Treat them as a starting point, not a guarantee.
+original 210 were. Treat them as a starting point, not a guarantee.
 
 **This is entirely optional.** Without an API key, StudyPath works
 exactly as it always has — nothing breaks, nothing is required. It also
@@ -93,7 +93,7 @@ sample fallback and keeps working.
 
 `npm run refresh` re-researches any AI-filled entry older than 6
 months, so numbers don't quietly go stale. It never touches the
-original 70 curated entries — only ones it filled in itself.
+original 210 curated entries — only ones it filled in itself.
 
 ```
 npm run refresh                          # refresh everything stale

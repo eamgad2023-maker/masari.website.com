@@ -4,7 +4,7 @@
   "private": true,
   "description": "Capacitor Android wrapper for the StudyPath web app",
   "scripts": {
-    "sync-web": "node -e \"require('fs').copyFileSync('app.html','mobile-www/index.html')\"",
+    "sync-web": "node scripts/sync-web.js",
     "cap:sync": "npm run sync-web && npx cap sync android"
   },
   "dependencies": {

@@ -21,7 +21,9 @@ const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
 const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth } = require('./auth');
 
-const db = new DatabaseSync(path.join(__dirname, 'studypath.db'));
+// DB_PATH override lets tests point at an isolated, throwaway database
+// instead of the real studypath.db — see test/api-smoke.test.js.
+const db = new DatabaseSync(process.env.DB_PATH || path.join(__dirname, 'studypath.db'));
 
 // Self-heal on boot: hosted environments (e.g. a free-tier deploy) often
 // have an ephemeral filesystem, so studypath.db may not survive a
@@ -41,6 +43,21 @@ ensureSeeded();
 // users table lives alongside universities but is never touched by
 // seedDatabase()'s drop-and-recreate, so accounts survive a reseed.
 ensureUsersTable(db);
+
+// One JSON blob per account: profile, shortlist, compare list, saved
+// searches, currency preference, and planner checklist progress — the
+// same bundle the frontend already keeps in a handful of localStorage
+// keys (see SYNCED_KEYS in app.html). Stored opaquely rather than as
+// separate columns/tables since the frontend is the only thing that
+// interprets its shape; the backend just needs to keep it safe and
+// hand it back.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS user_data (
+    userId INTEGER PRIMARY KEY REFERENCES users(id),
+    data TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  )
+`);
 
 const PORT = process.env.PORT || 3000;
 const FALLBACK_SUBJECT = 'medicine';
@@ -75,6 +92,31 @@ app.post('/api/auth/google', async (req, res) => {
 
 app.get('/api/auth/me', requireAuth(db), (req, res) => {
   res.json({ user: req.user });
+});
+
+// Cross-device sync for profile/shortlist/compare/saved-searches/
+// currency/planner-progress — see the user_data table comment above.
+// Last-write-wins: the frontend debounces its own writes and re-pulls
+// on every login, so this deliberately doesn't try to merge concurrent
+// edits from two devices — simplest thing that actually satisfies "my
+// saved stuff follows me across devices" for a single student.
+app.get('/api/sync', requireAuth(db), (req, res) => {
+  const row = db.prepare('SELECT data, updatedAt FROM user_data WHERE userId = ?').get(req.user.id);
+  if (!row) return res.json({ data: null, updatedAt: null });
+  res.json({ data: JSON.parse(row.data), updatedAt: row.updatedAt });
+});
+
+app.put('/api/sync', requireAuth(db), (req, res) => {
+  const data = req.body && req.body.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return res.status(400).json({ error: 'Request body must be { data: {...} }.' });
+  }
+  const updatedAt = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO user_data (userId, data, updatedAt) VALUES (?, ?, ?)
+    ON CONFLICT(userId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt
+  `).run(req.user.id, JSON.stringify(data), updatedAt);
+  res.json({ ok: true, updatedAt });
 });
 
 // Countries StudyPath recognizes by name even before any university row
@@ -840,12 +882,38 @@ app.post('/api/report', (req, res) => {
 // lives in advisor.js, which is handed the same queryUniversities/
 // getUniversityDetail functions the HTTP routes above use, so there's
 // exactly one implementation of "look up real university data."
+// Real-time dataset size/coverage, computed from the DB rather than
+// hardcoded — feeds the Advisor's system prompt and tool descriptions
+// so they can never quietly go stale as the dataset grows (see advisor.js).
+function getDatasetStats() {
+  const row = db.prepare('SELECT COUNT(*) AS total FROM universities').get();
+  const subjectRows = db.prepare('SELECT DISTINCT subject FROM universities ORDER BY subject').all();
+  const countryRows = db.prepare('SELECT DISTINCT countryCode FROM universities ORDER BY countryCode').all();
+  return {
+    total: row.total,
+    subjects: subjectRows.map((r) => r.subject),
+    countryCodes: countryRows.map((r) => r.countryCode)
+  };
+}
+
 app.post('/api/advisor', async (req, res) => {
   const { messages, profile, shortlist } = req.body || {};
-  const result = await runAdvisorTurn(messages, profile, shortlist, { queryUniversities, getUniversityDetail });
+  const result = await runAdvisorTurn(messages, profile, shortlist, { queryUniversities, getUniversityDetail, getDatasetStats });
   res.json(result);
 });
 
-app.listen(PORT, () => {
-  console.log(`StudyPath backend running at http://localhost:${PORT}`);
-});
+// Exposed so tests can close the underlying SQLite handle before
+// deleting their throwaway DB_PATH file (Windows won't let you delete
+// a file with an open handle).
+app.locals.db = db;
+
+// Only auto-listen when run directly (`node server.js` / `npm start`) —
+// tests instead `require('./server')` for the bare app and listen on an
+// ephemeral port themselves, same pattern seed.js already uses.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`StudyPath backend running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

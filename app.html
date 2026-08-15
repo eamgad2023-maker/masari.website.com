@@ -1402,7 +1402,7 @@ function showScreen(name, onShown) {
 
     el.appSidebar.style.display = name === 'home' ? 'none' : 'flex';
     document.body.classList.toggle('has-sidebar', name !== 'home');
-    el.navbar.style.display = (name === 'home' || name === 'dashboard' || name === 'results' || name === 'compare' || name === 'saved' || name === 'profile' || name === 'settings' || name === 'advisor') ? 'none' : 'flex';
+    el.navbar.style.display = (name === 'home' || name === 'dashboard' || name === 'results' || name === 'compare' || name === 'saved' || name === 'profile' || name === 'settings' || name === 'advisor' || name === 'planner' || name === 'cost') ? 'none' : 'flex';
     ['dashNavDashboard', 'dashNavExplore', 'dashNavCompare', 'dashNavSaved', 'dashNavProfile', 'dashNavSettings', 'dashNavAdvisor'].forEach((t) => el[t].classList.remove('active'));
     if (name === 'dashboard') el.dashNavDashboard.classList.add('active');
     if (name === 'results' || name === 'details' || name === 'planner' || name === 'cost') el.dashNavExplore.classList.add('active');
@@ -2210,16 +2210,28 @@ el.pfClear.addEventListener('click', () => { saveProfile(null); fillProfileForm(
 function openPlanner(r) {
   currentDetail = r;
   el.plannerSubtitle.textContent = r.university + ' · ' + r.city + ', ' + r.country;
-  const doneCount = r.plan.filter((s) => s.status === 'done').length;
-  const pct = Math.round((doneCount / r.plan.length) * 100);
+
+  const univId = r.university + '|' + (r.countryCode || '') + '|' + r.subject;
+  const checkedCount = (loadPlannerChecklist()[univId] || []).length;
+  const totalChecklist = r.checklist.length;
+
+  // "Prepare documents" is the one step the user can actually complete
+  // themselves (via the checklist below) — reflect that in its status
+  // instead of leaving it stuck on the server's static 'todo'.
+  const steps = r.plan.map((step) => {
+    if (step.step !== 'Prepare documents') return step;
+    const status = checkedCount >= totalChecklist && totalChecklist > 0 ? 'done' : checkedCount > 0 ? 'attention' : 'todo';
+    return Object.assign({}, step, { status });
+  });
+
+  const doneCount = steps.filter((s) => s.status === 'done').length;
+  const pct = Math.round((doneCount / steps.length) * 100);
   el.plannerPct.textContent = pct + '%';
   el.plannerBar.style.width = pct + '%';
 
-  const univId = r.university + '|' + (r.countryCode || '') + '|' + r.subject;
-
   el.plannerSteps.innerHTML = '';
-  r.plan.forEach((step, i) => {
-    const isLast = i === r.plan.length - 1;
+  steps.forEach((step, i) => {
+    const isLast = i === steps.length - 1;
     const dotBg = step.status === 'done' ? 'background:var(--primary);color:#fff' : step.status === 'attention' ? 'background:oklch(56% 0.17 258 / 0.15);color:var(--primary);border:2px solid var(--primary)' : 'background:var(--border-soft);color:var(--ink-faint)';
     const lineBg = step.status === 'done' ? 'background:var(--primary)' : 'background:var(--border)';
     const wrap = document.createElement('div');

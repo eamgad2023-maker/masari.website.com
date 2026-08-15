@@ -1,4 +1,5 @@
 backend/node_modules/
+node_modules/
 backend/studypath.db
 backend/.env
 backend/data/reports.json

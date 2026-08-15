@@ -1,0 +1,8 @@
+/* Manrope — self-hosted (downloaded from Google Fonts), Latin subset, variable weight file used across weights 400-800. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('Manrope-Variable.woff2') format('woff2-variations'), url('Manrope-Variable.woff2') format('woff2');
+}

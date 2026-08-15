@@ -209,4 +209,142 @@ async function researchUniversity(subject, subjectLabel, countryCode, countryNam
   }
 }
 
-module.exports = { researchUniversity };
+function buildOpenCountryPrompt(subject, subjectLabel, rawQuery) {
+  return `A student searching StudyPath (a study-abroad planning tool for students in the UAE) wrote this query: "${rawQuery}"
+
+They're asking about a ${subjectLabel} program, but the country they mean isn't one StudyPath already recognizes by name. First, identify which real country they're most likely asking about from the text. Then find ONE real, currently-operating, named university in that country offering a ${subjectLabel} program, suitable for an international student from the UAE. Use web search to find real, current figures — do not guess or use only your training knowledge for numbers.
+
+Research and return the same facts as usual: the university's real name and city, annual tuition (local currency + AED-converted), monthly living cost in AED, student visa cost in AED, round-trip economy flight cost in AED from Dubai (DXB), post-study work rights, language/entry requirements, scholarship options, admission requirements and minimum grade percentage, and the application deadline. Mark "confidence" as "verified" only if it's from the university's own official website; otherwise "estimated".
+
+Respond with ONLY a single JSON object (no markdown fences, no commentary) with exactly these keys:
+{
+  "countryName": string, "universityName": string, "city": string,
+  "subjectLabel": string, "degreeLevel": string, "durationYears": number,
+  "tuitionAED": number, "tuitionLocal": string, "tuitionLocalCurrency": string,
+  "tuitionNote": string, "tuitionSource": string, "tuitionConfidence": "verified"|"estimated",
+  "livingAEDMonthly": number, "livingNote": string, "livingSource": string, "livingConfidence": "verified"|"estimated",
+  "visaAED": number, "visaNote": string, "visaSource": string, "visaConfidence": "verified"|"estimated",
+  "flightAED": number, "flightNote": string, "flightSource": string, "flightConfidence": "verified"|"estimated",
+  "workRightsValue": string, "workRightsNote": string, "workRightsSource": string,
+  "languageValue": string, "languageNote": string, "languageSource": string,
+  "scholarshipValue": string, "scholarshipNote": string, "scholarshipSource": string,
+  "admissionNote": string, "admissionSource": string,
+  "deadlineText": string, "deadlineSource": string,
+  "minGradePercent": number, "minGradeNote": string
+}
+
+Subject key for reference: "${subject}". If you genuinely cannot identify a real country from the query, or cannot find a real university there for this subject, respond with exactly: {"error": "not_found"}`;
+}
+
+// Same idea as researchUniversity(), but for when local parsing couldn't
+// resolve a country at all — the country name simply isn't one StudyPath
+// has a static alias for yet. Instead of giving up, this hands the raw
+// query text to Claude and asks it to identify the country itself, then
+// research a real university there. The caller is responsible for
+// turning the returned countryName into a stable, non-colliding
+// countryCode (see slugifyCountryCode in server.js) since the model
+// isn't asked to invent one.
+async function researchUniversityOpenQuery(subject, subjectLabel, rawQuery) {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return { ok: false, reason: 'ANTHROPIC_API_KEY is not set' };
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 2000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+        messages: [{ role: 'user', content: buildOpenCountryPrompt(subject, subjectLabel, rawQuery) }]
+      })
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      return { ok: false, reason: `Anthropic API returned ${res.status}: ${body.slice(0, 300)}` };
+    }
+
+    const payload = await res.json();
+    const textBlocks = (payload.content || []).filter((b) => b.type === 'text').map((b) => b.text);
+    const finalText = textBlocks[textBlocks.length - 1] || '';
+
+    const data = extractJson(finalText);
+    if (!data) return { ok: false, reason: 'Could not extract JSON from the model response' };
+    if (data.error === 'not_found') return { ok: false, reason: 'Model could not identify a country and a real university for this query' };
+    if (typeof data.countryName !== 'string' || !data.countryName.trim()) return { ok: false, reason: 'Model did not return a countryName' };
+
+    const validationError = validate(data);
+    if (validationError) return { ok: false, reason: `Validation failed: ${validationError}` };
+
+    return {
+      ok: true,
+      countryName: data.countryName,
+      row: {
+        countryName: data.countryName,
+        universityName: data.universityName,
+        city: data.city,
+        subject,
+        subjectLabel: data.subjectLabel,
+        subjectAliases: JSON.stringify([subject]),
+        degreeLevel: data.degreeLevel,
+        durationYears: Math.round(data.durationYears),
+        tuitionAED: Math.round(data.tuitionAED),
+        tuitionLocal: data.tuitionLocal,
+        tuitionLocalCurrency: data.tuitionLocalCurrency,
+        tuitionNote: data.tuitionNote,
+        tuitionSource: data.tuitionSource,
+        tuitionUpdated: new Date().toISOString().slice(0, 10),
+        tuitionConfidence: data.tuitionConfidence,
+        livingAEDMonthly: Math.round(data.livingAEDMonthly),
+        livingNote: data.livingNote,
+        livingSource: data.livingSource,
+        livingUpdated: new Date().toISOString().slice(0, 10),
+        livingConfidence: data.livingConfidence,
+        visaAED: Math.round(data.visaAED),
+        visaNote: data.visaNote,
+        visaSource: data.visaSource,
+        visaUpdated: new Date().toISOString().slice(0, 10),
+        visaConfidence: data.visaConfidence,
+        flightAED: Math.round(data.flightAED),
+        flightNote: data.flightNote,
+        flightSource: data.flightSource,
+        flightConfidence: data.flightConfidence,
+        workRightsValue: data.workRightsValue,
+        workRightsNote: data.workRightsNote,
+        workRightsSource: data.workRightsSource,
+        languageValue: data.languageValue,
+        languageNote: data.languageNote,
+        languageSource: data.languageSource,
+        scholarshipValue: data.scholarshipValue,
+        scholarshipNote: data.scholarshipNote,
+        scholarshipSource: data.scholarshipSource,
+        admissionNote: data.admissionNote,
+        admissionSource: data.admissionSource,
+        deadlineText: data.deadlineText,
+        deadlineSource: data.deadlineSource,
+        minGradePercent: Math.round(data.minGradePercent),
+        minGradeNote: data.minGradeNote,
+        dataOrigin: 'ai-researched',
+        researchedAt: new Date().toISOString()
+        // countryCode and countryAliases are filled in by the caller
+        // (server.js), which owns countryCode uniqueness.
+      }
+    };
+  } catch (err) {
+    if (err.name === 'AbortError') return { ok: false, reason: `Research timed out after ${TIMEOUT_MS / 1000}s` };
+    return { ok: false, reason: `Research request failed: ${err.message}` };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+module.exports = { researchUniversity, researchUniversityOpenQuery };

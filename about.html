@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>About — StudyPath</title>
+<link href="fonts/quicksand.css" rel="stylesheet">
+<link href="motion.css" rel="stylesheet">
+<style>
+  :root {
+    --ink: oklch(20% 0.02 260);
+    --ink-soft: oklch(35% 0.02 260);
+    --ink-muted: oklch(50% 0.02 260);
+    --ink-faint: oklch(60% 0.015 260);
+    --border: oklch(91% 0.015 255);
+    --border-soft: oklch(93% 0.012 255);
+    --card-bg: #ffffff;
+    --page-bg-1: oklch(97.6% 0.012 250);
+    --page-bg-2: oklch(95.5% 0.017 245);
+    --tile-bg: oklch(97% 0.01 250);
+    --primary: oklch(56% 0.17 258);
+    --primary-soft: oklch(94% 0.045 258);
+    --primary-text: oklch(42% 0.15 258);
+    --good: oklch(60% 0.14 155);
+    --gradient-a: oklch(66% 0.14 253);
+    --gradient-b: oklch(50% 0.16 250);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; font-family: 'Quicksand', sans-serif; color: var(--ink);
+    background: linear-gradient(180deg, var(--page-bg-1) 0%, var(--page-bg-2) 100%);
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+
+  .navbar {
+    position: sticky; top: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; max-width: 1120px; margin: 16px auto 0; padding: 12px 14px 12px 20px;
+    background: rgba(255,255,255,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,.5); border-radius: 999px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.08);
+  }
+  .navbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; color: var(--ink); }
+  .navbar-links { display: none; align-items: center; gap: 30px; }
+  .navbar-links a { font-size: 14px; font-weight: 600; color: var(--ink-soft); transition: color .15s; }
+  .navbar-links a:hover { color: var(--primary); }
+  .navbar-links a.current { color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 2px; }
+  @media (min-width: 860px) { .navbar-links { display: flex; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; border: 0; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 10px 26px oklch(55% 0.17 258 / 0.28); }
+  .btn-primary:hover { background: var(--primary-text); }
+  .btn-outline { background: #fff; border: 1.5px solid var(--primary); color: var(--primary); }
+  .btn-outline:hover { background: var(--primary-soft); }
+  .btn-sm { padding: 10px 20px; font-size: 13px; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 90px 24px 40px; }
+
+  /* ---------- What is StudyPath ---------- */
+  .about-hero { text-align: center; max-width: 720px; margin: 0 auto 90px; }
+  .about-hero .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; font-weight: 700; margin-bottom: 22px; }
+  .about-hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.22; margin: 0 0 20px; }
+  .about-hero h1 .accent { color: var(--primary); }
+  .about-hero p { font-size: 16px; color: var(--ink-muted); line-height: 1.7; margin: 0; }
+  @media (max-width: 640px) { .about-hero h1 { font-size: 28px; } }
+
+  /* ---------- Steps ---------- */
+  .steps-head { text-align: center; margin-bottom: 40px; }
+  .steps-head span { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+  .steps-head h2 { font-size: 26px; font-weight: 800; margin: 10px 0 0; }
+  .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 90px; }
+  @media (max-width: 860px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 24px; padding: 32px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.06); }
+  .step-num { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--primary-soft); color: var(--primary-text); font-weight: 800; font-size: 15px; margin-bottom: 22px; }
+  .step-card svg { color: var(--primary); margin-bottom: 12px; }
+  .step-card h3 { font-size: 18px; font-weight: 700; margin: 0 0 10px; }
+  .step-card p { font-size: 14px; color: var(--ink-muted); line-height: 1.6; margin: 0; }
+
+  /* ---------- Data trust ---------- */
+  .trust-section { background: #fff; border: 1px solid var(--border-soft); border-radius: 32px; padding: 56px 40px; margin-bottom: 90px; box-shadow: 0 14px 44px oklch(45% 0.05 250 / 0.07); }
+  .trust-head { text-align: center; max-width: 560px; margin: 0 auto 40px; }
+  .trust-head span { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+  .trust-head h2 { font-size: 26px; font-weight: 800; margin: 10px 0 14px; }
+  .trust-head p { font-size: 14.5px; color: var(--ink-muted); line-height: 1.7; margin: 0; }
+  .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 860px) { .trust-grid { grid-template-columns: 1fr; } }
+  .trust-card { background: var(--tile-bg); border-radius: 20px; padding: 24px; }
+  .trust-card .badge-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px; }
+  .trust-card h4 { font-size: 14.5px; font-weight: 700; margin: 0 0 8px; }
+  .trust-card p { font-size: 13px; color: var(--ink-muted); line-height: 1.6; margin: 0; }
+  .trust-stat-row { display: flex; justify-content: center; gap: 56px; margin-top: 40px; flex-wrap: wrap; }
+  .trust-stat { text-align: center; }
+  .trust-stat b { display: block; font-size: 32px; font-weight: 800; color: var(--primary); }
+  .trust-stat span { font-size: 12.5px; color: var(--ink-muted); }
+
+  /* ---------- Who it's for ---------- */
+  .who-section { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin-bottom: 90px; }
+  @media (max-width: 860px) { .who-section { grid-template-columns: 1fr; } }
+  .who-section .step-eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin-bottom: 10px; display: block; }
+  .who-section h2 { font-size: 26px; font-weight: 800; margin: 0 0 14px; }
+  .who-section p { font-size: 14.5px; color: var(--ink-muted); line-height: 1.75; margin: 0; }
+  .who-visual { background: #fff; border: 1px solid var(--border-soft); border-radius: 28px; padding: 32px; box-shadow: 0 14px 40px oklch(45% 0.05 250 / 0.07); display: flex; flex-direction: column; gap: 14px; }
+  .who-row { display: flex; align-items: center; gap: 14px; background: var(--tile-bg); border-radius: 16px; padding: 14px 18px; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+  .who-row-icon { width: 34px; height: 34px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .cta-strip { text-align: center; background: linear-gradient(180deg, var(--card-bg), var(--tile-bg)); border-radius: 32px; padding: 70px 24px; box-shadow: 0 14px 44px oklch(45% 0.05 250 / 0.08); }
+  .cta-strip h2 { font-size: 28px; font-weight: 800; margin: 0 0 14px; }
+  .cta-strip p { font-size: 14.5px; color: var(--ink-muted); max-width: 420px; margin: 0 auto 28px; }
+
+  footer { border-top: 1px solid var(--border-soft); padding: 32px 24px; margin-top: 40px; }
+  .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .footer-brand { font-weight: 800; font-size: 15px; color: var(--primary); }
+  .footer-note { font-size: 12.5px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    StudyPath
+  </a>
+  <div class="navbar-links">
+    <a href="how-it-works.html">How it works</a>
+    <a href="features.html">Features</a>
+    <a class="current" href="about.html">About</a>
+  </div>
+  <a class="btn btn-primary btn-sm" href="login.html">Start exploring</a>
+</nav>
+
+<main>
+  <header class="about-hero">
+    <div class="eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9l-5.6 1.9L12 16.5l-1.9-5.6L4.5 9l5.6-1.5L12 2Z"/></svg>
+      What is StudyPath?
+    </div>
+    <h1>A study-abroad decision tool built on <span class="accent">real, sourced numbers</span> — not guesses.</h1>
+    <p>StudyPath turns "where should I study?" into a clear, comparable answer. Describe what you want in plain language, and it matches you against a hand-researched dataset of real universities — tuition, living costs, visas, scholarships, and deadlines, every figure sourced and dated.</p>
+  </header>
+
+  <section>
+    <div class="steps-head mo-reveal">
+      <span>How it answers that question</span>
+      <h2>From a question to a study plan</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card mo-reveal" data-reveal-group="steps">
+        <div class="step-num">01</div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+        <h3>Tell us what you want</h3>
+        <p>Use natural language to describe your ideal study destination, budget, and academic background — no rigid filters.</p>
+      </div>
+      <div class="step-card mo-reveal" data-reveal-group="steps">
+        <div class="step-num">02</div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <h3>We find your matches</h3>
+        <p>StudyPath scores every relevant program in our curated dataset against your budget and academic average, with the reasoning shown.</p>
+      </div>
+      <div class="step-card mo-reveal" data-reveal-group="steps">
+        <div class="step-num">03</div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <h3>Make a confident decision</h3>
+        <p>Compare tuition, living costs, visas, scholarships, and admission requirements clearly — every figure sourced, nothing guessed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust-section mo-reveal">
+    <div class="trust-head">
+      <span>About the data</span>
+      <h2>Nothing here is invented.</h2>
+      <p>Every listing was hand-researched from official sources, then labeled honestly by how confident we are in it.</p>
+    </div>
+    <div class="trust-grid">
+      <div class="trust-card mo-reveal" data-reveal-group="trust">
+        <span class="badge-tag" style="background:var(--good);color:#fff">Verified</span>
+        <h4>Pulled from an official source</h4>
+        <p>Straight from the university's own published fee schedule, admissions page, or government visa site.</p>
+      </div>
+      <div class="trust-card mo-reveal" data-reveal-group="trust">
+        <span class="badge-tag" style="background:oklch(85% 0.09 80);color:oklch(35% 0.09 80)">Estimated</span>
+        <h4>Best available secondary source</h4>
+        <p>Derived or converted from a reputable aggregator when an official figure wasn't published — always noted why.</p>
+      </div>
+      <div class="trust-card mo-reveal" data-reveal-group="trust">
+        <span class="badge-tag" style="background:var(--primary-soft);color:var(--primary-text)">AI Researched</span>
+        <h4>Looked up live, on request</h4>
+        <p>Search a university or country outside the curated set and an AI research agent finds it, clearly flagged until reviewed.</p>
+      </div>
+    </div>
+    <div class="trust-stat-row">
+      <div class="trust-stat"><b class="mo-count" data-count-to="210">0</b><span>universities</span></div>
+      <div class="trust-stat"><b class="mo-count" data-count-to="21">0</b><span>countries</span></div>
+      <div class="trust-stat"><b class="mo-count" data-count-to="0">0</b><span>invented figures</span></div>
+    </div>
+  </section>
+
+  <section class="who-section mo-reveal">
+    <div>
+      <span class="step-eyebrow">Who it's built for</span>
+      <h2>UAE and Dubai students planning to study abroad.</h2>
+      <p>StudyPath was built around the specific questions a Dubai-based student actually asks: what does this really cost in AED, how far is the flight, what visa do I need, and can I afford to stay there. It's a decision-support tool, not a marketing site for any one university — every recommendation is scored against your own budget and grades.</p>
+    </div>
+    <div class="who-visual">
+      <div class="who-row"><span class="who-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Costs shown in AED first, always</div>
+      <div class="who-row"><span class="who-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>Real visa &amp; post-study work rules</div>
+      <div class="who-row"><span class="who-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></span>Flight &amp; living cost from Dubai</div>
+      <div class="who-row"><span class="who-row-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>Matched to your grades, not a generic ranking</div>
+    </div>
+  </section>
+
+  <section class="cta-strip mo-reveal">
+    <h2>Ready to find your path?</h2>
+    <p>Every figure sourced, every match explained — start exploring the real dataset.</p>
+    <a class="btn btn-primary" href="login.html">Start exploring →</a>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">StudyPath</div>
+    <div class="footer-note">210 universities across 21 countries, hand-researched with source citations.</div>
+  </div>
+</footer>
+
+<script src="motion.js"></script>
+<script>
+  Motion.revealOnScroll('.mo-reveal', { each: 90 });
+  Motion.countUpOnScroll('.mo-count');
+</script>
+</body>
+</html>

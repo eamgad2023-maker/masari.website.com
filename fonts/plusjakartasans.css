@@ -1,0 +1,8 @@
+/* Plus Jakarta Sans — self-hosted (downloaded from Google Fonts), Latin subset, variable weight file used across weights 200-800. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('PlusJakartaSans-Variable.woff2') format('woff2-variations'), url('PlusJakartaSans-Variable.woff2') format('woff2');
+}

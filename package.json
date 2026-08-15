@@ -1,0 +1,17 @@
+{
+  "name": "studypath-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android wrapper for the StudyPath web app",
+  "scripts": {
+    "sync-web": "node -e \"require('fs').copyFileSync('app.html','mobile-www/index.html')\"",
+    "cap:sync": "npm run sync-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

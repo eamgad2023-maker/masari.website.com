@@ -12,7 +12,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { DatabaseSync } = require('node:sqlite');
-const { researchUniversity } = require('./research');
+const { researchUniversity, researchUniversityOpenQuery } = require('./research');
+const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
 
 const db = new DatabaseSync(path.join(__dirname, 'studypath.db'));
@@ -46,15 +47,50 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Build alias -> canonical-value maps for parsing directly from what's
-// in the database, so adding a new row (with its own aliases) to
-// seed-data.json automatically makes those phrasings recognizable —
-// no code changes needed here.
+// Countries StudyPath recognizes by name even before any university row
+// exists for them — unlike subjects (purely DB-derived, since new
+// subjects aren't a planned axis of growth), country coverage is meant
+// to grow, and a country needs to be *parseable* before the AI research
+// agent can ever be asked to fill in its first row. This list is what
+// makes "medicine in Germany" resolvable on day one, before a single
+// German row has been seeded.
+const KNOWN_COUNTRIES = [
+  { code: 'eg', name: 'Egypt', aliases: ['egypt'] },
+  { code: 'uk', name: 'United Kingdom', aliases: ['uk', 'united kingdom', 'britain', 'england'] },
+  { code: 'us', name: 'United States', aliases: ['usa', 'united states', 'america'] },
+  { code: 'ca', name: 'Canada', aliases: ['canada'] },
+  { code: 'au', name: 'Australia', aliases: ['australia'] },
+  { code: 'my', name: 'Malaysia', aliases: ['malaysia'] },
+  { code: 'tr', name: 'Turkey', aliases: ['turkey', 'türkiye'] },
+  { code: 'de', name: 'Germany', aliases: ['germany', 'deutschland'] },
+  { code: 'fr', name: 'France', aliases: ['france'] },
+  { code: 'jp', name: 'Japan', aliases: ['japan'] },
+  { code: 'cn', name: 'China', aliases: ['china'] },
+  { code: 'nl', name: 'Netherlands', aliases: ['netherlands', 'holland'] },
+  { code: 'it', name: 'Italy', aliases: ['italy'] },
+  { code: 'es', name: 'Spain', aliases: ['spain'] },
+  { code: 'ie', name: 'Ireland', aliases: ['ireland'] },
+  { code: 'nz', name: 'New Zealand', aliases: ['new zealand'] },
+  { code: 'ae', name: 'United Arab Emirates', aliases: ['uae', 'united arab emirates', 'emirates'] },
+  { code: 'sg', name: 'Singapore', aliases: ['singapore'] },
+  { code: 'kr', name: 'South Korea', aliases: ['south korea', 'korea'] },
+  { code: 'hu', name: 'Hungary', aliases: ['hungary'] },
+  { code: 'in', name: 'India', aliases: ['india'] }
+];
+const COUNTRY_NAMES = Object.fromEntries(KNOWN_COUNTRIES.map((c) => [c.code, c.name]));
+
+// Build alias -> canonical-value maps for parsing. Subjects are purely
+// DB-derived (adding a new row with its own aliases automatically makes
+// those phrasings recognizable). Countries seed from KNOWN_COUNTRIES
+// first, then layer in whatever's actually in the DB (a country the AI
+// research agent has since discovered live — see researchUniversityOpenQuery
+// below — brings its own aliases the same way a curated row does).
 function loadAliasMaps() {
   const rows = db.prepare('SELECT subject, countryCode, subjectAliases, countryAliases FROM universities').all();
 
   const subjectMap = new Map();
   const countryMap = new Map();
+  for (const c of KNOWN_COUNTRIES) for (const alias of c.aliases) countryMap.set(alias, c.code);
   for (const row of rows) {
     for (const alias of JSON.parse(row.subjectAliases)) subjectMap.set(alias, row.subject);
     for (const alias of JSON.parse(row.countryAliases)) countryMap.set(alias, row.countryCode);
@@ -68,16 +104,15 @@ function loadAliasMaps() {
   return { subjectMap, countryMap, subjectAliases, countryAliases };
 }
 
-// Region groupings, built from the countries actually in the dataset
-// (not a claim about geography beyond that — e.g. Turkey is grouped
-// with Europe here because that's where its one university sits
-// relative to the other Europe-tagged country, the UK).
+// Region groupings — not a claim about geography beyond what's useful
+// for a region-scoped search ("somewhere in Europe") to have real
+// candidates to rank among.
 const REGIONS = {
-  europe: ['uk', 'tr'],
+  europe: ['uk', 'tr', 'de', 'fr', 'nl', 'it', 'es', 'ie', 'hu'],
   'north america': ['us', 'ca'],
-  asia: ['my'],
-  oceania: ['au'],
-  'middle east': ['eg']
+  asia: ['my', 'jp', 'cn', 'sg', 'kr', 'in'],
+  oceania: ['au', 'nz'],
+  'middle east': ['eg', 'ae']
 };
 const REGION_ALIASES = [
   { alias: 'middle east', region: 'middle east' },
@@ -472,6 +507,25 @@ function rowToResult(row, budgetAED, gradePercent, usedFallback) {
 }
 
 const findRowStmt = db.prepare('SELECT * FROM universities WHERE subject = ? AND countryCode = ?');
+const countryCodeExistsStmt = db.prepare('SELECT 1 FROM universities WHERE countryCode = ? LIMIT 1');
+const knownCodes = new Set(KNOWN_COUNTRIES.map((c) => c.code));
+
+// Deterministic, collision-safe country code for a country the AI
+// research agent identified on its own (researchUniversityOpenQuery) —
+// derived from the name itself rather than trusted from the model, so
+// two different countries can never silently collide onto one code.
+function slugifyCountryCode(countryName) {
+  const base = countryName.toLowerCase().replace(/[^a-z]/g, '').slice(0, 2) || 'xx';
+  const taken = (code) => knownCodes.has(code) || countryCodeExistsStmt.get(code);
+  if (!taken(base)) return base;
+  const longer = countryName.toLowerCase().replace(/[^a-z]/g, '').slice(0, 3);
+  if (longer.length === 3 && !taken(longer)) return longer;
+  for (let i = 2; i < 100; i++) {
+    const candidate = base + i;
+    if (!taken(candidate)) return candidate;
+  }
+  return base + Date.now().toString(36).slice(-3);
+}
 
 const insertResearchedStmt = db.prepare(`
   INSERT INTO universities
@@ -499,12 +553,6 @@ const insertResearchedStmt = db.prepare(`
      @admissionNote, @admissionSource, @deadlineText, @deadlineSource,
      @minGradePercent, @minGradeNote, @dataOrigin, @researchedAt)
 `);
-
-// Full country names for the research prompt — keyed off the same
-// countryCode set used throughout the dataset (loadAliasMaps() has no
-// single canonical name per code readily available at this point, so
-// this small fixed map fills that gap only for the research path).
-const COUNTRY_NAMES = { eg: 'Egypt', uk: 'United Kingdom', us: 'United States', ca: 'Canada', au: 'Australia', my: 'Malaysia', tr: 'Turkey' };
 
 // Resolves a query to the single best-fit row. Tries an exact
 // subject+country match first; if the query instead named a region
@@ -600,6 +648,36 @@ app.get('/api/search', async (req, res) => {
     } else {
       researchNote = result.reason;
     }
+  } else if (parsedQuery.subject && !parsedQuery.countryCode && !parsedQuery.countryCodes && /\bin\s+[a-z]/i.test(q)) {
+    // Subject is known, no country/region matched, but the query still
+    // reads like it named one ("... in <somewhere>") — findBestRow will
+    // have already quietly picked its overall-best guess across every
+    // country (usedFallback stays false there; that flag only means
+    // "the subject itself matched nothing"), which would silently show
+    // an unrelated country instead of honoring what was actually typed.
+    // Hand the raw text to the AI research agent and let it identify
+    // the country itself (e.g. Brazil, not one of StudyPath's known
+    // countries yet). On success this becomes a brand-new, permanently
+    // cached country, same as any other AI-researched row.
+    const subjectLabel = parsedQuery.subject.replace(/\b\w/g, (c) => c.toUpperCase());
+    const result = await researchUniversityOpenQuery(parsedQuery.subject, subjectLabel, q);
+    if (result.ok) {
+      const countryCode = slugifyCountryCode(result.countryName);
+      result.row.countryCode = countryCode;
+      result.row.countryAliases = JSON.stringify([result.countryName.toLowerCase()]);
+      try {
+        insertResearchedStmt.run(result.row);
+        const freshRow = findRowStmt.get(parsedQuery.subject, countryCode);
+        if (freshRow) {
+          row = freshRow;
+          usedFallback = false;
+        }
+      } catch (err) {
+        researchNote = `Research succeeded but saving it failed: ${err.message}`;
+      }
+    } else {
+      researchNote = result.reason;
+    }
   }
 
   res.json({
@@ -622,18 +700,12 @@ app.get('/api/search', async (req, res) => {
 // each scored with the same transparent match-score logic as
 // /api/search, sorted best-first. This is the shared engine behind
 // the student profile ("N matches"), the shortlist/scorecard, the
-// Dream/Realistic/Safe grouping, "best for X" superlatives, and the
-// budget reverse-search ("what can my budget get me") — all of those
-// are really just different ways of slicing this one ranked list, so
-// there's a single place doing the actual scoring.
-app.get('/api/match', (req, res) => {
-  const subject = req.query.subject ? String(req.query.subject) : null;
-  const countryCode = req.query.countryCode ? String(req.query.countryCode) : null;
-  const degreeLevel = req.query.degreeLevel ? String(req.query.degreeLevel) : null;
-  const budgetAED = req.query.budgetAED ? parseInt(req.query.budgetAED, 10) : null;
-  const gradePercent = req.query.gradePercent ? parseFloat(req.query.gradePercent) : null;
-  const limit = req.query.limit ? Math.max(1, Math.min(50, parseInt(req.query.limit, 10))) : 12;
-
+// Dream/Realistic/Safe grouping, "best for X" superlatives, the
+// budget reverse-search ("what can my budget get me"), the
+// Scholarship Finder filter, and the AI Advisor's search_universities
+// tool — all of those are really just different ways of slicing this
+// one ranked list, so there's a single place doing the actual scoring.
+function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, gradePercent, limit, scholarshipsOnly } = {}) {
   let rows = db.prepare('SELECT * FROM universities').all();
   if (subject) rows = rows.filter((r) => r.subject === subject);
   if (countryCode) rows = rows.filter((r) => r.countryCode === countryCode);
@@ -644,6 +716,10 @@ app.get('/api/match', (req, res) => {
       return wantsGrad ? isGrad : !isGrad;
     });
   }
+  // Same "does this program actually have a real, dedicated scholarship"
+  // signal already used to rank scholarship-preference searches in
+  // findBestRow — reused here rather than inventing a second heuristic.
+  if (scholarshipsOnly) rows = rows.filter((r) => !/no dedicated|limited/i.test(r.scholarshipNote));
 
   const scored = rows.map((row) => {
     const cost = costBreakdown(row);
@@ -662,7 +738,7 @@ app.get('/api/match', (req, res) => {
       budgetStatus: budgetStatus(cost.firstYearAED, budgetAED),
       matchScore,
       workRights: { value: row.workRightsValue },
-      scholarship: { value: row.scholarshipValue, note: row.scholarshipNote },
+      scholarship: { value: row.scholarshipValue, note: row.scholarshipNote, eligibilityNote: scholarshipEligibilityNote(row, gradePercent) },
       deadline: { note: row.deadlineText, daysRemaining: deadlineInfo ? deadlineInfo.daysRemaining : null },
       minGradePercent: row.minGradePercent
     };
@@ -678,7 +754,30 @@ app.get('/api/match', (req, res) => {
     return a.cost.firstYearAED - b.cost.firstYearAED;
   });
 
-  res.json({ count: scored.length, results: scored.slice(0, limit) });
+  const lim = limit ? Math.max(1, Math.min(50, limit)) : 12;
+  return { count: scored.length, results: scored.slice(0, lim) };
+}
+
+// Full detail for one specific subject+countryCode combo — the same
+// shape /api/search returns, reused by the AI Advisor's
+// get_university_detail tool so it can dig into one result without a
+// second implementation of the lookup.
+function getUniversityDetail(subject, countryCode, gradePercent, budgetAED) {
+  const row = findRowStmt.get(subject, countryCode);
+  if (!row) return null;
+  return rowToResult(row, budgetAED || null, gradePercent != null ? gradePercent : null, false);
+}
+
+app.get('/api/match', (req, res) => {
+  res.json(queryUniversities({
+    subject: req.query.subject ? String(req.query.subject) : null,
+    countryCode: req.query.countryCode ? String(req.query.countryCode) : null,
+    degreeLevel: req.query.degreeLevel ? String(req.query.degreeLevel) : null,
+    budgetAED: req.query.budgetAED ? parseInt(req.query.budgetAED, 10) : null,
+    gradePercent: req.query.gradePercent ? parseFloat(req.query.gradePercent) : null,
+    limit: req.query.limit ? parseInt(req.query.limit, 10) : null,
+    scholarshipsOnly: req.query.scholarshipsOnly === 'true' || req.query.scholarshipsOnly === '1'
+  }));
 });
 
 // A simple, honest "report outdated information" loop: no accounts or
@@ -703,6 +802,18 @@ app.post('/api/report', (req, res) => {
   reports.push({ university: String(university), field: field ? String(field) : null, comment: String(comment), at: new Date().toISOString() });
   saveReports(reports);
   res.json({ ok: true, totalReports: reports.length });
+});
+
+// Conversation history is kept client-side and re-sent each turn (no
+// accounts, no server-side session storage — consistent with the rest
+// of the app). The route is a thin wrapper: all the tool-use logic
+// lives in advisor.js, which is handed the same queryUniversities/
+// getUniversityDetail functions the HTTP routes above use, so there's
+// exactly one implementation of "look up real university data."
+app.post('/api/advisor', async (req, res) => {
+  const { messages, profile, shortlist } = req.body || {};
+  const result = await runAdvisorTurn(messages, profile, shortlist, { queryUniversities, getUniversityDetail });
+  res.json(result);
 });
 
 app.listen(PORT, () => {

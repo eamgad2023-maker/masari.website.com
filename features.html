@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Features — StudyPath</title>
+<link href="fonts/quicksand.css" rel="stylesheet">
+<link href="motion.css" rel="stylesheet">
+<style>
+  :root {
+    --ink: oklch(20% 0.02 260);
+    --ink-soft: oklch(35% 0.02 260);
+    --ink-muted: oklch(50% 0.02 260);
+    --ink-faint: oklch(60% 0.015 260);
+    --border: oklch(91% 0.015 255);
+    --border-soft: oklch(93% 0.012 255);
+    --card-bg: #ffffff;
+    --page-bg-1: oklch(97.6% 0.012 250);
+    --page-bg-2: oklch(95.5% 0.017 245);
+    --tile-bg: oklch(97% 0.01 250);
+    --primary: oklch(56% 0.17 258);
+    --primary-soft: oklch(94% 0.045 258);
+    --primary-text: oklch(42% 0.15 258);
+    --good: oklch(60% 0.14 155);
+    --gradient-a: oklch(66% 0.14 253);
+    --gradient-b: oklch(50% 0.16 250);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; font-family: 'Quicksand', sans-serif; color: var(--ink);
+    background: linear-gradient(180deg, var(--page-bg-1) 0%, var(--page-bg-2) 100%);
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+
+  .navbar {
+    position: sticky; top: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; max-width: 1120px; margin: 16px auto 0; padding: 12px 14px 12px 20px;
+    background: rgba(255,255,255,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,.5); border-radius: 999px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.08);
+  }
+  .navbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; color: var(--ink); }
+  .navbar-links { display: none; align-items: center; gap: 30px; }
+  .navbar-links a { font-size: 14px; font-weight: 600; color: var(--ink-soft); transition: color .15s; }
+  .navbar-links a:hover { color: var(--primary); }
+  .navbar-links a.current { color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 2px; }
+  @media (min-width: 860px) { .navbar-links { display: flex; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; border: 0; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 10px 26px oklch(55% 0.17 258 / 0.28); }
+  .btn-primary:hover { background: var(--primary-text); }
+  .btn-sm { padding: 10px 20px; font-size: 13px; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 90px 24px 40px; }
+
+  .feat-hero { text-align: center; max-width: 640px; margin: 0 auto 80px; }
+  .feat-hero .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; font-weight: 700; margin-bottom: 22px; }
+  .feat-hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 16px; }
+  .feat-hero p { font-size: 15.5px; color: var(--ink-muted); margin: 0; line-height: 1.6; }
+  @media (max-width: 640px) { .feat-hero h1 { font-size: 30px; } }
+
+  .feat-group { margin-bottom: 64px; }
+  .feat-group-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
+  .feat-group-num { font-size: 13px; font-weight: 800; color: var(--primary); }
+  .feat-group-head h2 { font-size: 20px; font-weight: 800; margin: 0; }
+  .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+  .feat-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 20px; padding: 24px; box-shadow: 0 8px 26px oklch(45% 0.05 250 / 0.06); }
+  .feat-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-text); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .feat-card h3 { font-size: 14.5px; font-weight: 700; margin: 0 0 8px; }
+  .feat-card p { font-size: 13px; color: var(--ink-muted); line-height: 1.55; margin: 0; }
+
+  .cta-strip { text-align: center; background: linear-gradient(180deg, var(--card-bg), var(--tile-bg)); border-radius: 32px; padding: 70px 24px; box-shadow: 0 14px 44px oklch(45% 0.05 250 / 0.08); }
+  .cta-strip h2 { font-size: 28px; font-weight: 800; margin: 0 0 14px; }
+  .cta-strip p { font-size: 14.5px; color: var(--ink-muted); max-width: 420px; margin: 0 auto 28px; }
+
+  footer { border-top: 1px solid var(--border-soft); padding: 32px 24px; margin-top: 40px; }
+  .footer-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .footer-brand { font-weight: 800; font-size: 15px; color: var(--primary); }
+  .footer-note { font-size: 12.5px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    StudyPath
+  </a>
+  <div class="navbar-links">
+    <a href="how-it-works.html">How it works</a>
+    <a class="current" href="features.html">Features</a>
+    <a href="about.html">About</a>
+  </div>
+  <a class="btn btn-primary btn-sm" href="login.html">Start exploring</a>
+</nav>
+
+<main>
+  <header class="feat-hero">
+    <div class="eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9l-5.6 1.9L12 16.5l-1.9-5.6L4.5 9l5.6-1.5L12 2Z"/></svg>
+      20 features
+    </div>
+    <h1>Everything StudyPath does for you.</h1>
+    <p>From the first natural-language question to a finished application plan — every real feature in the app, grouped by what it helps you do.</p>
+  </header>
+
+  <section class="feat-group">
+    <div class="feat-group-head mo-reveal"><span class="feat-group-num">01</span><h2>Finding your match</h2></div>
+    <div class="feat-grid">
+      <div class="feat-card mo-reveal" data-reveal-group="feat-01">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></div>
+        <h3>Natural-language search</h3>
+        <p>Describe what you want in a sentence — subject, country, budget, and academic average, no rigid filter forms.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-01">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-4Z"/></svg></div>
+        <h3>Region &amp; alias-aware parsing</h3>
+        <p>Recognizes cities, regions, and common shorthand — not just exact country names.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-01">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Personalized match scoring</h3>
+        <p>Every result is scored on budget alignment and academic fit, with the reasoning shown, not hidden.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-01">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></div>
+        <h3>Personal profile</h3>
+        <p>Save your budget, grade, and subject once — StudyPath tailors home-screen suggestions around it.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-01">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+        <h3>Saved searches</h3>
+        <p>Revisit past queries from Settings instead of retyping the same search.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="feat-group">
+    <div class="feat-group-head mo-reveal"><span class="feat-group-num">02</span><h2>Trustworthy numbers</h2></div>
+    <div class="feat-grid">
+      <div class="feat-card mo-reveal" data-reveal-group="feat-02">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h3>Verified vs. Estimated labels</h3>
+        <p>Every tuition, living, and visa figure is marked so you know exactly how much to trust it.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-02">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></div>
+        <h3>Total Cost Timeline</h3>
+        <p>A year-by-year chart of what the whole degree actually costs, not just the first year.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-02">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3>True first-year cost breakdown</h3>
+        <p>Tuition, living, visa, flight, and other costs itemized, not bundled into one vague number.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-02">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2c0 2-2.5 1.8-2.5 4"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg></div>
+        <h3>Currency display preference</h3>
+        <p>View costs in AED or local currency — every figure is still sourced in AED first.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-02">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+        <h3>Report outdated info</h3>
+        <p>Flag any figure that looks wrong or stale directly from the details screen.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="feat-group">
+    <div class="feat-group-head mo-reveal"><span class="feat-group-num">03</span><h2>Deciding with confidence</h2></div>
+    <div class="feat-grid">
+      <div class="feat-card mo-reveal" data-reveal-group="feat-03">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></div>
+        <h3>Admission requirements &amp; documents</h3>
+        <p>Minimum grade, language requirement, and a full document checklist for every program.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-03">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+        <h3>Post-study work rights</h3>
+        <p>Honest information on what happens after graduation — including where it's limited.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-03">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.5 9.7 8 11 4.5-1.3 8-6 8-11V6l-8-4Z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Scholarship eligibility</h3>
+        <p>See real scholarship notes per program, or filter results to only programs with real scholarships.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-03">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <h3>Deadline countdown</h3>
+        <p>Live days-remaining countdowns on every saved program, so nothing sneaks past you.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-03">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <h3>Application planner</h3>
+        <p>A step-by-step plan for each saved school — eligibility, documents, apply, visa, travel.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="feat-group">
+    <div class="feat-group-head mo-reveal"><span class="feat-group-num">04</span><h2>Compare, save, and ask</h2></div>
+    <div class="feat-grid">
+      <div class="feat-card mo-reveal" data-reveal-group="feat-04">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="10" rx="1.5"/></svg></div>
+        <h3>Side-by-side compare</h3>
+        <p>Line up multiple universities against each other on cost, match, deadline, and work rights.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-04">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg></div>
+        <h3>Save &amp; shortlist</h3>
+        <p>Bookmark programs you're seriously considering and come back to them anytime.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-04">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
+        <h3>StudyPath Advisor</h3>
+        <p>Ask questions in chat and get answers looked up live from the real dataset — costs, deadlines, comparisons.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-04">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.9 5.6L19.5 9l-5.6 1.9L12 16.5l-1.9-5.6L4.5 9l5.6-1.5L12 2Z"/></svg></div>
+        <h3>AI research for anything else</h3>
+        <p>Search a university or country outside the curated dataset and an AI research agent looks it up live — clearly marked "AI Researched" until reviewed.</p>
+      </div>
+      <div class="feat-card mo-reveal" data-reveal-group="feat-04">
+        <div class="feat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg></div>
+        <h3>Built for mobile</h3>
+        <p>Every screen is tuned for phones — bottom navigation, bottom-sheet filters, swipeable compare cards.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-strip mo-reveal">
+    <h2>See it for yourself</h2>
+    <p>All 20 features, working on the real dataset — no demo mode.</p>
+    <a class="btn btn-primary" href="login.html">Start exploring →</a>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">StudyPath</div>
+    <div class="footer-note">210 universities across 21 countries, hand-researched with source citations.</div>
+  </div>
+</footer>
+
+<script src="motion.js"></script>
+<script>
+  Motion.revealOnScroll('.mo-reveal', { each: 80 });
+</script>
+</body>
+</html>

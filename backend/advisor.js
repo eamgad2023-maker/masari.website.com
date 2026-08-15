@@ -5,17 +5,36 @@
 // research.js — every fact the model states has to come back from a
 // tool call against the real DB, not from its own training knowledge.
 //
-// Unlike research.js's one-shot structured-JSON call, this runs a
-// short tool-use loop: the model can call search_universities and/or
-// get_university_detail (both backed by the exact same functions
-// server.js's /api/match and /api/search routes use), read the real
-// results, and keep going until it has a plain-text answer — capped at
-// a few rounds so a single chat turn can't run away in cost.
+// Runs a short tool-use loop against Google's Gemini API: the model can
+// call search_universities and/or get_university_detail (both backed by
+// the exact same functions server.js's /api/match and /api/search
+// routes use), read the real results, and keep going until it has a
+// plain-text answer — capped at a few rounds so a single chat turn
+// can't run away in cost.
 
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5';
-const API_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const TIMEOUT_MS = 25000;
 const MAX_TOOL_ROUNDS = 4;
+
+// Gemini's function-calling schema wants uppercase JSON-Schema type
+// names (STRING/OBJECT/NUMBER/...) — everything else about our tool
+// definitions below is already plain JSON Schema, so this just
+// recursively fixes up the one field that differs.
+function toGeminiSchema(schema) {
+  if (!schema || typeof schema !== 'object') return schema;
+  const out = {};
+  if (schema.type) out.type = String(schema.type).toUpperCase();
+  if (schema.description) out.description = schema.description;
+  if (schema.enum) out.enum = schema.enum;
+  if (schema.properties) {
+    out.properties = {};
+    for (const [key, val] of Object.entries(schema.properties)) out.properties[key] = toGeminiSchema(val);
+  }
+  if (schema.required) out.required = schema.required;
+  if (schema.items) out.items = toGeminiSchema(schema.items);
+  return out;
+}
 
 // Both the tool schema (below) and the system prompt describe the
 // dataset's actual size and coverage — built fresh from deps.getDatasetStats()
@@ -28,7 +47,7 @@ function buildTools(stats) {
     {
       name: 'search_universities',
       description: 'Search and rank real universities in the StudyPath database. Returns a scored, sorted list. Use this to compare options, find the cheapest programs, filter by country/subject/degree level, or find ones with a real dedicated scholarship.',
-      input_schema: {
+      parameters: toGeminiSchema({
         type: 'object',
         properties: {
           subject: { type: 'string', description: `One of: ${stats.subjects.join(', ')}. Omit to search all subjects.` },
@@ -39,12 +58,12 @@ function buildTools(stats) {
           scholarshipsOnly: { type: 'boolean', description: 'true to only return universities with a real, dedicated scholarship on file.' },
           limit: { type: 'number', description: 'Max results to return, default 12, max 50.' }
         }
-      }
+      })
     },
     {
       name: 'get_university_detail',
       description: 'Get full real detail for one specific university by its subject+countryCode key (tuition, living cost, visa, post-study work rights, language/admission requirements, document checklist, scholarship, deadline). Use this after search_universities to dig into one specific result, or when the student names a school from their saved list.',
-      input_schema: {
+      parameters: toGeminiSchema({
         type: 'object',
         properties: {
           subject: { type: 'string' },
@@ -52,7 +71,7 @@ function buildTools(stats) {
           gradePercent: { type: 'number' }
         },
         required: ['subject', 'countryCode']
-      }
+      })
     }
   ];
 }
@@ -77,38 +96,46 @@ Rules:
   return prompt;
 }
 
+// The client keeps history as plain {role: 'user'|'assistant', content:
+// string} turns (the tool-call loop below is entirely internal to a
+// single request/response) — this just maps that onto Gemini's
+// user/model roles and part-list shape.
+function toGeminiContents(messages) {
+  return messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '') }] }));
+}
+
 // Returns { ok: true, reply } or { ok: false, reason } — never throws,
 // same defensive pattern as research.js, so a hiccup here degrades to
 // a plain error bubble in the chat UI instead of crashing the request.
 async function runAdvisorTurn(messages, profile, shortlist, deps) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return { ok: false, reason: 'The AI Advisor isn\'t configured on this backend yet (no ANTHROPIC_API_KEY set).' };
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return { ok: false, reason: 'The AI Advisor isn\'t configured on this backend yet (no GEMINI_API_KEY set).' };
   if (!Array.isArray(messages) || !messages.length) return { ok: false, reason: 'No message provided.' };
 
   const { queryUniversities, getUniversityDetail, getDatasetStats } = deps;
   const stats = getDatasetStats();
   const system = buildSystemPrompt(profile, shortlist, stats);
-  const tools = buildTools(stats);
-  let convo = messages.map((m) => ({ role: m.role, content: m.content }));
+  const tools = [{ functionDeclarations: buildTools(stats) }];
+  let convo = toGeminiContents(messages);
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     let payload;
     try {
-      const res = await fetch(API_URL, {
+      const res = await fetch(`${API_URL}?key=${apiKey}`, {
         method: 'POST',
         signal: controller.signal,
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({ model: MODEL, max_tokens: 1024, system, tools, messages: convo })
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          contents: convo,
+          tools
+        })
       });
       if (!res.ok) {
         const body = await res.text().catch(() => '');
-        return { ok: false, reason: `Anthropic API returned ${res.status}: ${body.slice(0, 300)}` };
+        return { ok: false, reason: `Gemini API returned ${res.status}: ${body.slice(0, 300)}` };
       }
       payload = await res.json();
     } catch (err) {
@@ -118,32 +145,38 @@ async function runAdvisorTurn(messages, profile, shortlist, deps) {
       clearTimeout(timeout);
     }
 
-    convo.push({ role: 'assistant', content: payload.content });
-
-    if (payload.stop_reason !== 'tool_use') {
-      const textBlocks = (payload.content || []).filter((b) => b.type === 'text').map((b) => b.text);
-      return { ok: true, reply: textBlocks.join('\n').trim() || "I wasn't able to find an answer to that." };
+    const candidate = payload.candidates && payload.candidates[0];
+    const parts = (candidate && candidate.content && candidate.content.parts) || [];
+    if (!candidate) {
+      const blockReason = payload.promptFeedback && payload.promptFeedback.blockReason;
+      return { ok: false, reason: blockReason ? `Advisor request was blocked: ${blockReason}` : 'Advisor returned no response.' };
     }
 
-    const toolResults = [];
-    for (const block of payload.content) {
-      if (block.type !== 'tool_use') continue;
+    const functionCalls = parts.filter((p) => p.functionCall);
+    if (!functionCalls.length) {
+      const text = parts.filter((p) => p.text).map((p) => p.text).join('\n').trim();
+      return { ok: true, reply: text || "I wasn't able to find an answer to that." };
+    }
+
+    convo.push({ role: 'model', parts });
+
+    const responseParts = functionCalls.map(({ functionCall }) => {
       let result;
       try {
-        if (block.name === 'search_universities') {
-          result = queryUniversities(block.input || {});
-        } else if (block.name === 'get_university_detail') {
-          const { subject, countryCode, gradePercent } = block.input || {};
+        if (functionCall.name === 'search_universities') {
+          result = queryUniversities(functionCall.args || {});
+        } else if (functionCall.name === 'get_university_detail') {
+          const { subject, countryCode, gradePercent } = functionCall.args || {};
           result = getUniversityDetail(subject, countryCode, gradePercent, null) || { error: 'No university in the database for that subject+country combination.' };
         } else {
-          result = { error: 'Unknown tool: ' + block.name };
+          result = { error: 'Unknown tool: ' + functionCall.name };
         }
       } catch (err) {
         result = { error: err.message };
       }
-      toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result) });
-    }
-    convo.push({ role: 'user', content: toolResults });
+      return { functionResponse: { name: functionCall.name, response: { result } } };
+    });
+    convo.push({ role: 'function', parts: responseParts });
   }
 
   return { ok: true, reply: "I looked into a few things but couldn't wrap up within my tool-call limit for this turn — try asking a narrower question." };

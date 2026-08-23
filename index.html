@@ -35,19 +35,8 @@
   a { color: inherit; text-decoration: none; }
   button { font-family: inherit; }
 
-  /* ---------- Nav ---------- */
-  .navbar {
-    position: sticky; top: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; max-width: 1120px; margin: 16px auto 0; padding: 12px 14px 12px 20px;
-    background: #fff; border: 1px solid var(--border-soft); border-radius: 16px; box-shadow: 0 2px 10px oklch(45% 0.05 250 / 0.05);
-  }
-  .navbar-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; color: var(--ink); }
-  .navbar-links { display: none; align-items: center; gap: 30px; }
-  .navbar-links a { font-size: 14px; font-weight: 600; color: var(--ink-soft); transition: color .15s; }
-  .navbar-links a:hover { color: var(--primary); }
-  @media (min-width: 860px) { .navbar-links { display: flex; } }
-
-  /* ---------- Buttons (same family/shape as the app) ---------- */
+  /* ---------- Buttons (same family/shape as the app; still used by
+     sections below the hero) ---------- */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; border: 0; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-text); }
@@ -55,70 +44,75 @@
   .btn-outline:hover { background: var(--primary-soft); }
   .btn-sm { padding: 10px 20px; font-size: 13px; }
 
-  /* ---------- Hero ---------- */
-  .hero { max-width: 900px; margin: 0 auto; padding: 84px 24px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-  .badge { display: inline-flex; align-items: center; padding: 7px 16px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; font-weight: 700; margin-bottom: 26px; }
-  .hero h1 { font-size: 50px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px; }
-  .hero h1 .accent { color: var(--primary); }
-  .hero-sub { font-size: 16.5px; line-height: 1.6; color: var(--ink-muted); max-width: 560px; margin: 0 0 44px; }
-  @media (max-width: 640px) { .hero h1 { font-size: 34px; } }
+  /* =========================================================
+     HERO — ported from Watermelon UI's hero-19 block (React/
+     Tailwind/Framer Motion) to plain HTML/CSS/JS to match this
+     site's no-build-step stack. Layout, type scale, and the
+     staggered blur-in entrance are kept faithful to the source;
+     the stock skyscraper photo is replaced with a solid brand-tone
+     background (borrowing a template's literal photography felt
+     wrong for a UAE study-abroad product), copy is Masari's own,
+     and Lucide icons became inline SVGs to match how every other
+     icon on this site is authored.
+     ========================================================= */
+  .h19 { position: relative; isolation: isolate; min-height: 100vh; overflow: hidden; font-family: 'Plus Jakarta Sans', sans-serif; color: #fff; }
+  .h19-bg { position: absolute; inset: 0; z-index: -1; background: linear-gradient(160deg, oklch(30% 0.09 262) 0%, oklch(22% 0.07 265) 55%, oklch(16% 0.05 268) 100%); }
+  .h19-frame { position: relative; display: flex; min-height: 100vh; width: 100%; flex-direction: column; padding: 16px 24px; }
+  @media (min-width: 640px) { .h19-frame { padding: 16px 36px; } }
+  @media (min-width: 1024px) { .h19-frame { padding: 16px 48px; } }
 
-  /* ---------- Orb (liquid-glass component, shared with the rest of the app) ---------- */
-  @keyframes omBlobA { 0% { transform: translate(-16%,-12%) rotate(0deg) scale(1); border-radius: 58% 42% 47% 53% / 52% 46% 54% 48%; } 50% { transform: translate(14%,10%) rotate(140deg) scale(1.2); border-radius: 44% 56% 61% 39% / 43% 58% 42% 57%; } 100% { transform: translate(-16%,-12%) rotate(360deg) scale(1); border-radius: 58% 42% 47% 53% / 52% 46% 54% 48%; } }
-  @keyframes omBlobB { 0% { transform: translate(18%,10%) rotate(0deg) scale(1.06); border-radius: 49% 51% 38% 62% / 60% 41% 59% 40%; } 50% { transform: translate(-12%,-16%) rotate(-120deg) scale(.86); border-radius: 62% 38% 55% 45% / 39% 60% 40% 61%; } 100% { transform: translate(18%,10%) rotate(-360deg) scale(1.06); border-radius: 49% 51% 38% 62% / 60% 41% 59% 40%; } }
-  @keyframes omBlobC { 0% { transform: translate(2%,18%) rotate(0deg) scale(.9); border-radius: 53% 47% 62% 38% / 47% 55% 45% 53%; } 50% { transform: translate(-10%,-8%) rotate(160deg) scale(1.16); border-radius: 38% 62% 44% 56% / 58% 43% 57% 42%; } 100% { transform: translate(2%,18%) rotate(360deg) scale(.9); border-radius: 53% 47% 62% 38% / 47% 55% 45% 53%; } }
-  @keyframes omBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-  @keyframes omRise { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-7px,0); } }
-  @keyframes omSheen { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-  @keyframes omBloom { 0%,100% { opacity:.62; transform: translate(-50%,-50%) scale(1); } 50% { opacity:.9; transform: translate(-50%,-50%) scale(1.1); } }
-  .orb-stage { position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-  .bloom { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; border-radius: 999px; background: radial-gradient(closest-side, rgba(186,158,240,.45), rgba(244,178,212,.28) 46%, rgba(169,200,245,.14) 68%, rgba(169,200,245,0) 82%); filter: blur(30px); pointer-events: none; animation: omBloom 8s ease-in-out infinite; }
-  .shell { position: relative; width: 108px; height: 108px; cursor: pointer; animation: omRise 10s ease-in-out infinite; transition: transform 260ms ease; }
-  .shell:hover { transform: scale(1.05); }
-  .border-ring { width: 100%; height: 100%; border-radius: 999px; padding: 1px; background: linear-gradient(100deg, rgba(196,172,242,.9) 0%, rgba(246,182,213,.95) 26%, rgba(169,200,245,.9) 52%, rgba(168,224,230,.85) 74%, rgba(196,172,242,.9) 100%); background-size: 200% 100%; animation: omSheen 14s linear infinite; box-shadow: 0 26px 54px -28px rgba(110,88,170,.7); }
-  .inner { position: relative; width: 100%; height: 100%; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f5f1fb; }
-  .liquid { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; animation: omBreath 8s ease-in-out infinite; }
-  .liquid-blur { position: absolute; inset: -22%; filter: blur(15px) saturate(126%); }
-  .blob { position: absolute; }
-  .blob-a { left: 0%; top: 2%; width: 78%; height: 80%; background: radial-gradient(circle at 40% 36%, #d9c8f7 0%, #b39ce8 56%, rgba(179,156,232,0) 72%); animation: omBlobA 17s ease-in-out infinite; }
-  .blob-b { right: -6%; top: 10%; width: 74%; height: 74%; background: radial-gradient(circle at 58% 44%, #fbd2e6 0%, #f2a8ce 54%, rgba(242,168,206,0) 72%); animation: omBlobB 23s ease-in-out infinite; }
-  .blob-c { left: 10%; bottom: -10%; width: 80%; height: 74%; background: radial-gradient(circle at 46% 56%, #c9def9 0%, #9fc4f2 52%, rgba(159,196,242,0) 72%); animation: omBlobC 29s ease-in-out infinite; }
-  .blob-d { left: 24%; top: 20%; width: 56%; height: 56%; background: radial-gradient(circle at 50% 50%, #bfeef1 0%, rgba(191,238,241,0) 68%); animation: omBlobB 20s ease-in-out infinite reverse; }
-  .liquid-sheen { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(130% 95% at 30% 14%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 44%); }
-  .liquid-inset { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1.5px 3px rgba(255,255,255,.95), inset 0 -14px 30px -14px rgba(88,66,140,.35), inset 0 0 0 1px rgba(255,255,255,.55); }
-  .orb-icon { position: relative; z-index: 2; color: #8b83a8; }
+  .h19-nav { position: relative; z-index: 20; display: flex; min-height: 40px; width: 100%; align-items: center; justify-content: space-between; }
+  .h19-brand { display: inline-flex; min-height: 40px; align-items: center; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #fff; transition: opacity .2s ease-out; }
+  .h19-brand:hover { opacity: .85; }
+  .h19-links { display: none; align-items: center; gap: 34px; }
+  @media (min-width: 1024px) { .h19-links { display: flex; } }
+  .h19-links a { display: inline-flex; min-height: 40px; align-items: center; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.85); transition: opacity .2s ease-out; }
+  .h19-links a:hover { opacity: 1; }
+  .h19-cta-pill { display: inline-flex; min-height: 40px; align-items: center; gap: 6px; border-radius: 999px; background: #f4f4f5; padding: 0 22px; font-size: 14px; font-weight: 600; color: oklch(28% 0.03 262); box-shadow: inset 0 2px 0 0 rgba(255,255,255,1), inset 0 -1px 0 0 rgba(0,0,0,.15); transition: background-color .2s ease-out, transform .2s ease-out; }
+  .h19-cta-pill:hover { background: #e4e4e7; }
+  .h19-cta-pill:active { transform: scale(.96); }
+  .h19-cta-pill svg { transition: transform .2s ease-out; }
+  .h19-cta-pill:hover svg { transform: translateX(2px); }
 
-  /* ---------- Hero demo: orb "morphs" into a search + a matched result ---------- */
-  .hero-demo-stage { position: relative; width: 100%; max-width: 420px; min-height: 172px; margin: 6px auto 0; }
-  .demo-panel {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    opacity: 0; transform: translateY(14px) scale(.96); pointer-events: none;
-    transition: opacity var(--mo-slow) var(--mo-ease-out), transform var(--mo-slower) var(--mo-ease-spring-soft);
-  }
-  .demo-panel.is-visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-  .demo-search-pill {
-    display: inline-flex; align-items: center; gap: 12px; text-align: left; max-width: 380px;
-    background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px;
-    box-shadow: 0 4px 16px oklch(45% 0.07 255 / 0.08); font-size: 14px; line-height: 1.5; color: var(--ink-soft);
-  }
-  .demo-search-pill svg { flex-shrink: 0; color: var(--primary); }
-  .demo-caret { display: inline-block; width: 2px; height: 14px; background: var(--primary); margin-left: 1px; vertical-align: -2px; animation: demoCaretBlink 1s step-end infinite; }
-  @keyframes demoCaretBlink { 50% { opacity: 0; } }
-  .demo-result-card {
-    width: 290px; text-align: left; background: #fff; border: 1px solid var(--border-soft); border-radius: 16px;
-    padding: 20px 22px; box-shadow: 0 6px 20px oklch(45% 0.09 260 / 0.1);
-  }
-  .demo-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  .demo-result-uni { font-size: 15.5px; font-weight: 800; margin-bottom: 3px; }
-  .demo-result-meta { font-size: 12.5px; color: var(--ink-muted); }
-  .demo-match-badge { flex-shrink: 0; padding: 5px 11px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: 12px; font-weight: 800; white-space: nowrap; }
-  .demo-result-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-soft); }
-  .demo-result-price { font-size: 15px; font-weight: 800; color: var(--ink); }
-  .demo-result-price span { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
-  .demo-verified { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--good); }
+  .h19-body { position: relative; z-index: 10; display: flex; flex: 1; align-items: center; padding: 40px 0 48px; }
+  .h19-copy { max-width: 624px; }
+  .h19-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.95); }
+  .h19-heading { margin: 20px 0 0; font-size: clamp(2.4rem, 5.25vw, 4.4rem); font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; color: #fff; }
+  .h19-heading span { display: block; }
+  .h19-desc { max-width: 496px; margin: 20px 0 0; font-size: 15px; line-height: 1.6; font-weight: 500; color: rgba(255,255,255,.85); }
+  .h19-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 28px; }
+  .h19-btn-primary { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 999px; background: #f4f4f5; padding: 0 26px; font-size: 14px; font-weight: 600; color: oklch(28% 0.03 262); box-shadow: inset 0 2px 0 0 rgba(255,255,255,1), inset 0 -1px 0 0 rgba(0,0,0,.15); transition: background-color .2s ease-out, transform .2s ease-out; }
+  .h19-btn-primary:hover { background: #e4e4e7; }
+  .h19-btn-primary:active { transform: scale(.96); }
+  .h19-btn-secondary { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.9); transition: opacity .2s ease-out, transform .2s ease-out; }
+  .h19-btn-secondary:hover { opacity: 1; }
+  .h19-btn-secondary:active { transform: scale(.96); }
+  .h19-btn-secondary svg { transition: transform .2s ease-out; }
+  .h19-btn-secondary:hover svg { transform: translateX(3px); }
 
-  .hero-trust { font-size: 12.5px; color: var(--ink-faint); font-weight: 600; margin: 26px 0 0; }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 6px; }
+  .h19-scroll { position: absolute; right: 28px; bottom: 24px; z-index: 20; display: none; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.85); transition: opacity .2s ease-out; }
+  @media (min-width: 768px) { .h19-scroll { display: inline-flex; } }
+  @media (min-width: 1024px) { .h19-scroll { right: 48px; bottom: 32px; } }
+  .h19-scroll:hover { opacity: 1; }
+  .h19-scroll svg { animation: h19Bob 1.8s ease-in-out infinite; }
+
+  @keyframes h19Bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+  @keyframes h19In { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+  .h19-nav, .h19-eyebrow, .h19-heading, .h19-desc, .h19-actions, .h19-scroll { animation: h19In .7s cubic-bezier(.22,.61,.36,1) both; }
+  .h19-nav { animation-delay: .05s; transform: translateY(-10px); }
+  .h19-nav { animation-name: h19InNav; }
+  @keyframes h19InNav { from { opacity: 0; filter: blur(7px); transform: translateY(-12px); } to { opacity: 1; filter: blur(0); transform: translateY(0); } }
+  .h19-eyebrow { animation-delay: .18s; animation-name: h19InLeft; }
+  .h19-heading { animation-delay: .26s; animation-name: h19InLeft; }
+  .h19-desc { animation-delay: .34s; animation-name: h19InLeft; }
+  @keyframes h19InLeft { from { opacity: 0; filter: blur(8px); transform: translateX(-18px); } to { opacity: 1; filter: blur(0); transform: translateX(0); } }
+  .h19-actions { animation-delay: .44s; animation-name: h19InUp; }
+  .h19-scroll { animation-delay: .5s; animation-name: h19InUp; }
+  @keyframes h19InUp { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } to { opacity: 1; filter: blur(0); transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .h19-nav, .h19-eyebrow, .h19-heading, .h19-desc, .h19-actions, .h19-scroll { animation: none; }
+    .h19-scroll svg { animation: none; }
+  }
 
   /* ---------- Why Masari ---------- */
   .why-section { max-width: 1120px; margin: 0 auto; padding: 90px 24px 20px; }
@@ -159,77 +153,41 @@
 </head>
 <body>
 
-<nav class="navbar">
-  <a class="navbar-brand" href="index.html">
-    Masari
-  </a>
-  <div class="navbar-links">
-    <a href="how-it-works.html">How it works</a>
-    <a href="features.html">Features</a>
-    <a href="about.html">About</a>
-  </div>
-  <a class="btn btn-primary btn-sm" href="login.html">Start Your Search →</a>
-</nav>
+<section class="h19">
+  <div class="h19-bg" aria-hidden="true"></div>
+  <div class="h19-frame">
+    <nav class="h19-nav">
+      <a class="h19-brand" href="index.html">Masari</a>
+      <div class="h19-links">
+        <a href="how-it-works.html">How it works</a>
+        <a href="features.html">Features</a>
+        <a href="about.html">About</a>
+      </div>
+      <a class="h19-cta-pill" href="login.html?mode=signin">
+        Log in
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </nav>
 
-<section class="hero">
-  <div class="badge">AI-powered study abroad discovery</div>
-  <h1>Find the right university <span class="accent">for you.</span></h1>
-  <p class="hero-sub">Tell Masari what you want to study, where you want to go, your grades, and your budget. We'll find the best options for you.</p>
-
-  <div class="orb-stage" aria-hidden="true">
-    <div class="bloom"></div>
-    <div class="shell">
-      <div class="border-ring">
-        <div class="inner">
-          <div class="liquid">
-            <div class="liquid-blur">
-              <div class="blob blob-a"></div>
-              <div class="blob blob-b"></div>
-              <div class="blob blob-c"></div>
-              <div class="blob blob-d"></div>
-            </div>
-            <div class="liquid-sheen"></div>
-            <div class="liquid-inset"></div>
-          </div>
-          <span class="orb-icon">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
-          </span>
+    <div class="h19-body">
+      <div class="h19-copy">
+        <p class="h19-eyebrow">210 real, hand-researched universities across 21 countries <span aria-hidden="true">→</span></p>
+        <h1 class="h19-heading"><span>Find the right</span><span>university for you.</span></h1>
+        <p class="h19-desc">Tell Masari what you want to study, where you want to go, your grades, and your budget. We'll find the best options for you, backed by real, sourced numbers.</p>
+        <div class="h19-actions">
+          <a class="h19-btn-primary" href="login.html">Start your search</a>
+          <a class="h19-btn-secondary" href="how-it-works.html">
+            See how it works
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="hero-demo-stage" aria-hidden="true">
-    <div class="demo-panel" id="demoSearchPanel">
-      <div class="demo-search-pill">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
-        <span><span id="demoTyped"></span><span class="demo-caret"></span></span>
-      </div>
-    </div>
-    <div class="demo-panel" id="demoResultPanel">
-      <div class="demo-result-card">
-        <div class="demo-result-top">
-          <div>
-            <div class="demo-result-uni">Cairo University</div>
-            <div class="demo-result-meta">Medicine · Egypt</div>
-          </div>
-          <div class="demo-match-badge">96% Match</div>
-        </div>
-        <div class="demo-result-bottom">
-          <div class="demo-result-price">AED 42,000<span>/year</span></div>
-          <div class="demo-verified">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-            Verified
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <p class="hero-trust">210 real, hand-researched universities · 21 countries</p>
-
-  <div class="hero-actions">
-    <a class="btn btn-primary" href="login.html">Start Your Search →</a>
+    <a class="h19-scroll" href="#why">
+      Scroll to explore
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+    </a>
   </div>
 </section>
 
@@ -325,46 +283,6 @@
 <script src="motion.js"></script>
 <script>
   Motion.revealOnScroll('.mo-reveal', { each: 90 });
-
-  /* Hero demo loop: orb "morphs" into a typed search query, then into a
-     matched result card, then resets — a passive, looping demonstration
-     of what Masari actually does, not just a static screenshot. */
-  (function () {
-    const DEMO_QUERY = 'Medicine in Egypt under 60,000 AED with a 96% average';
-    const typedEl = document.getElementById('demoTyped');
-    const searchPanel = document.getElementById('demoSearchPanel');
-    const resultPanel = document.getElementById('demoResultPanel');
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    async function typeText(el, text, speed) {
-      el.textContent = '';
-      for (let i = 0; i < text.length; i++) {
-        el.textContent += text[i];
-        await sleep(speed);
-      }
-    }
-
-    async function loop() {
-      if (Motion.reduced) {
-        typedEl.textContent = DEMO_QUERY;
-        searchPanel.classList.add('is-visible');
-        return;
-      }
-      while (true) {
-        searchPanel.classList.remove('is-visible');
-        resultPanel.classList.remove('is-visible');
-        await sleep(700);
-        searchPanel.classList.add('is-visible');
-        await typeText(typedEl, DEMO_QUERY, 32);
-        await sleep(700);
-        searchPanel.classList.remove('is-visible');
-        await sleep(350);
-        resultPanel.classList.add('is-visible');
-        await sleep(3200);
-      }
-    }
-    loop();
-  })();
 </script>
 </body>
 </html>

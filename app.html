@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>StudyPath — Study Abroad Info Aggregator</title>
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
+<link href="fonts/ibmplexmono.css" rel="stylesheet">
 <link href="motion.css" rel="stylesheet">
 <style>
   /* Lumina Academic — lavender/baby-blue glassmorphism palette (see stitch_extract DESIGN.md), remapped onto the app's existing token names. */
@@ -829,7 +830,7 @@
       </div>
       <div id="detMatchBar" style="margin-bottom:14px"></div>
       <div id="detPhotoPlaceholder" style="height:180px;border-radius:16px;background:repeating-linear-gradient(135deg, oklch(95% 0.012 250), oklch(95% 0.012 250) 12px, oklch(97.3% 0.008 250) 12px, oklch(97.3% 0.008 250) 24px);display:flex;align-items:center;justify-content:center;margin-bottom:18px">
-        <div style="font-family:monospace;font-size:12.5px;color:oklch(55% 0.015 260)">no campus photo on file — figures below are all real, sourced data</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:oklch(55% 0.015 260)">no campus photo on file — figures below are all real, sourced data</div>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <button class="btn btn-primary det-primary-action" id="detCompareBtn" type="button"></button>
@@ -1876,7 +1877,7 @@ async function openDetails(matchOrDetail, sourceRect) {
 // placeholder this screen always showed before, never a guess.
 function renderDetailPhotoPlaceholder() {
   el.detPhotoPlaceholder.style.cssText = 'height:180px;border-radius:16px;background:repeating-linear-gradient(135deg, oklch(95% 0.012 250), oklch(95% 0.012 250) 12px, oklch(97.3% 0.008 250) 12px, oklch(97.3% 0.008 250) 24px);display:flex;align-items:center;justify-content:center;margin-bottom:18px';
-  el.detPhotoPlaceholder.innerHTML = '<div style="font-family:monospace;font-size:12.5px;color:oklch(55% 0.015 260)">no campus photo on file — figures below are all real, sourced data</div>';
+  el.detPhotoPlaceholder.innerHTML = '<div style="font-family:\'IBM Plex Mono\',monospace;font-size:12.5px;color:oklch(55% 0.015 260)">no campus photo on file — figures below are all real, sourced data</div>';
 }
 function renderDetailPhoto(image, universityName) {
   el.detPhotoPlaceholder.style.cssText = 'border-radius:16px;overflow:hidden;margin-bottom:18px;position:relative';

@@ -22,7 +22,7 @@
   --verified-text: #1c4ba8; --verified-bg: #eaf0fd; --verified-border: #cfdcf8;
   --estimated-text: #6b7079; --estimated-bg: #f4f3f0; --estimated-border: #e2e0dc;
   --dark: #14161a;
-  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }

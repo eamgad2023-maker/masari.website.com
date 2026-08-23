@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>How StudyPath works</title>
+<title>How Masari works</title>
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
 <link href="motion.css" rel="stylesheet">
 <style>
@@ -37,8 +37,7 @@
   .navbar {
     position: sticky; top: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between;
     gap: 16px; max-width: 1120px; margin: 16px auto 0; padding: 12px 14px 12px 20px;
-    background: rgba(255,255,255,.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255,255,255,.5); border-radius: 999px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.08);
+    background: #fff; border: 1px solid var(--border-soft); border-radius: 16px; box-shadow: 0 2px 10px oklch(45% 0.05 250 / 0.05);
   }
   .navbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; color: var(--ink); }
   .navbar-links { display: none; align-items: center; gap: 30px; }
@@ -48,14 +47,14 @@
   @media (min-width: 860px) { .navbar-links { display: flex; } }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; border: 0; }
-  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 10px 26px oklch(55% 0.17 258 / 0.28); }
+  .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-text); }
   .btn-sm { padding: 10px 20px; font-size: 13px; }
 
   main { max-width: 1080px; margin: 0 auto; padding: 90px 24px 40px; }
 
   .hiw-hero { text-align: center; max-width: 680px; margin: 0 auto 90px; }
-  .hiw-hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 16px; background: linear-gradient(100deg, var(--primary), oklch(55% 0.14 300)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hiw-hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 16px; color: var(--ink); }
   .hiw-hero p { font-size: 15.5px; color: var(--ink-muted); margin: 0; }
   @media (max-width: 640px) { .hiw-hero h1 { font-size: 30px; } }
 
@@ -64,7 +63,7 @@
   .step-eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin-bottom: 10px; display: block; }
   .step-row h2 { font-size: 26px; font-weight: 800; margin: 0 0 14px; }
   .step-row p { font-size: 14.5px; color: var(--ink-muted); line-height: 1.7; margin: 0; }
-  .step-visual { background: #fff; border: 1px solid var(--border-soft); border-radius: 28px; padding: 32px; box-shadow: 0 14px 40px oklch(45% 0.05 250 / 0.07); min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+  .step-visual { background: #fff; border: 1px solid var(--border-soft); border-radius: 14px; padding: 32px; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
   .step-visual svg { color: var(--primary); }
   .quote-bubble { background: var(--tile-bg); border-radius: 999px; padding: 12px 20px; font-size: 13.5px; color: var(--ink-soft); max-width: 340px; }
 
@@ -74,7 +73,7 @@
 
   .match-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 640px; margin: 0 auto; }
   @media (max-width: 640px) { .match-cards { grid-template-columns: 1fr; } }
-  .match-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 24px; padding: 26px; box-shadow: 0 10px 34px oklch(45% 0.05 250 / 0.06); text-align: left; }
+  .match-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 14px; padding: 26px; text-align: left; }
   .match-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
   .match-card-top h3 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
   .match-card-top .loc { font-size: 12px; color: var(--ink-muted); }
@@ -85,7 +84,7 @@
   .match-card.is-visible .bar-fill { width: var(--w); }
   .example-note { grid-column: 1/-1; font-size: 12px; color: var(--ink-faint); text-align: center; margin-top: -6px; }
 
-  .cta-strip { text-align: center; background: linear-gradient(180deg, var(--card-bg), var(--tile-bg)); border-radius: 32px; padding: 70px 24px; box-shadow: 0 14px 44px oklch(45% 0.05 250 / 0.08); }
+  .cta-strip { text-align: center; background: var(--tile-bg); border: 1px solid var(--border-soft); border-radius: 20px; padding: 70px 24px; }
   .cta-strip h2 { font-size: 30px; font-weight: 800; margin: 0 0 14px; }
   .cta-strip p { font-size: 14.5px; color: var(--ink-muted); max-width: 420px; margin: 0 auto 28px; }
 
@@ -99,7 +98,7 @@
 
 <nav class="navbar">
   <a class="navbar-brand" href="index.html">
-    StudyPath
+    Masari
   </a>
   <div class="navbar-links">
     <a class="current" href="how-it-works.html">How it works</a>
@@ -111,8 +110,8 @@
 
 <main>
   <header class="hiw-hero">
-    <h1>How StudyPath finds your perfect match.</h1>
-    <p>A straightforward path from your first thought to your final decision — driven by real data, designed for clarity.</p>
+    <h1>How Masari finds your perfect match.</h1>
+    <p>A straightforward path from your first thought to your final decision, driven by real data, designed for clarity.</p>
   </header>
 
   <section class="step-row mo-reveal">
@@ -123,7 +122,7 @@
     <div>
       <span class="step-eyebrow">Step 01</span>
       <h2>Ask naturally.</h2>
-      <p>No rigid filter forms — just describe what you're looking for, like you would to a friend. StudyPath's parser picks out the subject, country, budget, and academic average directly from your sentence.</p>
+      <p>No rigid filter forms, just describe what you're looking for, like you would to a friend. Masari's parser picks out the subject, country, budget, and academic average directly from your sentence.</p>
     </div>
   </section>
 
@@ -131,11 +130,11 @@
     <div>
       <span class="step-eyebrow">Step 02</span>
       <h2>Deep research.</h2>
-      <p>Every university in StudyPath's dataset carries hundreds of hand-researched, source-cited data points — tuition, living costs, visas, and admission requirements — synthesized into a clear, single view.</p>
+      <p>Every university in Masari's dataset carries hundreds of hand-researched, source-cited data points: tuition, living costs, visas, and admission requirements, synthesized into a clear, single view.</p>
       <div class="data-list">
         <div class="data-row"><span class="data-row-icon" style="background:var(--primary)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Tuition &amp; true cost</div>
-        <div class="data-row"><span class="data-row-icon" style="background:oklch(55% 0.14 300)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>Visa requirements</div>
-        <div class="data-row"><span class="data-row-icon" style="background:oklch(60% 0.14 340)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></span>Living expenses</div>
+        <div class="data-row"><span class="data-row-icon" style="background:var(--primary)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>Visa requirements</div>
+        <div class="data-row"><span class="data-row-icon" style="background:var(--primary)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></span>Living expenses</div>
       </div>
     </div>
     <div class="step-visual" style="align-items:stretch;text-align:left;gap:10px">
@@ -149,22 +148,22 @@
     <div class="mo-reveal" style="text-align:center;max-width:600px;margin:0 auto 40px">
       <span class="step-eyebrow">Step 03</span>
       <h2 style="font-size:26px;font-weight:800;margin:0 0 14px">Personalized matching.</h2>
-      <p style="font-size:14.5px;color:var(--ink-muted);line-height:1.7;margin:0">We don't just list options — StudyPath calculates a transparent match score from your academic average and budget against each program's real numbers.</p>
+      <p style="font-size:14.5px;color:var(--ink-muted);line-height:1.7;margin:0">Masari calculates a transparent match score from your academic average and budget against each program's real numbers.</p>
     </div>
     <div class="match-cards">
       <div class="match-card mo-reveal" data-reveal-group="match">
         <div class="match-card-top">
-          <div><h3>University of Manchester</h3><div class="loc">📍 United Kingdom</div></div>
+          <div><h3>University of Manchester</h3><div class="loc">United Kingdom</div></div>
           <div class="match-badge"><span class="mo-count" data-count-to="94">0</span>%</div>
         </div>
         <div class="bar-label"><span>Budget alignment</span><span>Strong</span></div>
         <div class="bar-track"><div class="bar-fill" style="--w:90%"></div></div>
         <div class="bar-label"><span>Academic fit</span><span>High</span></div>
-        <div class="bar-track"><div class="bar-fill" style="--w:85%;background:oklch(55% 0.14 300)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="--w:85%;background:var(--primary)"></div></div>
       </div>
       <div class="match-card mo-reveal" data-reveal-group="match" style="opacity:.85">
         <div class="match-card-top">
-          <div><h3>University of Toronto</h3><div class="loc">📍 Canada</div></div>
+          <div><h3>University of Toronto</h3><div class="loc">Canada</div></div>
           <div class="match-badge" style="background:var(--border-soft);color:var(--ink-muted)"><span class="mo-count" data-count-to="78">0</span>%</div>
         </div>
         <div class="bar-label"><span>Budget alignment</span><span>Moderate</span></div>
@@ -172,7 +171,7 @@
         <div class="bar-label"><span>Academic fit</span><span>Good</span></div>
         <div class="bar-track"><div class="bar-fill" style="--w:75%;background:var(--ink-faint)"></div></div>
       </div>
-      <div class="example-note">Example match for a Computer Science search — two real programs from StudyPath's dataset, illustrative scoring.</div>
+      <div class="example-note">Example match for a Computer Science search: two real programs from Masari's dataset, illustrative scoring.</div>
     </div>
   </section>
 
@@ -185,20 +184,20 @@
     <div>
       <span class="step-eyebrow">Step 04</span>
       <h2>Decide with confidence.</h2>
-      <p>Move forward with the full picture — application deadlines, required documents, scholarships, and post-study work rights, each sourced and dated so nothing here is a guess.</p>
+      <p>Move forward with the full picture: application deadlines, required documents, scholarships, and post-study work rights, each sourced and dated so nothing here is a guess.</p>
     </div>
   </section>
 
   <section class="cta-strip mo-reveal">
     <h2>Ready to find your path?</h2>
-    <p>Every figure sourced, every match explained — start exploring the real dataset.</p>
+    <p>Every figure sourced, every match explained. Start exploring the real dataset.</p>
     <a class="btn btn-primary" href="login.html">Start searching →</a>
   </section>
 </main>
 
 <footer>
   <div class="footer-inner">
-    <div class="footer-brand">StudyPath</div>
+    <div class="footer-brand">Masari</div>
     <div class="footer-note">210 universities across 21 countries, hand-researched with source citations.</div>
   </div>
 </footer>

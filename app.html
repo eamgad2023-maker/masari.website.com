@@ -64,7 +64,7 @@
   .avatar-btn { width: 36px; height: 36px; border-radius: 999px; background: linear-gradient(135deg, var(--gradient-a), var(--gradient-b)); display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px oklch(55% 0.17 258 / 0.3); border: 0; }
 
   /* ---------- Card system ---------- */
-  .card { background: var(--card-bg); border: 0; border-radius: var(--radius-card); box-shadow: 0 4px 16px rgba(26,26,26,.04); transition: box-shadow 200ms ease; }
+  .card { background: var(--card-bg); border: 1px solid var(--border-soft); border-radius: var(--radius-card); box-shadow: none; }
   .card-lg { border-radius: var(--radius-card); box-shadow: 0 4px 24px oklch(45% 0.05 250 / 0.07); }
   .mo-flip-source { will-change: transform; }
   .tile { background: var(--tile-bg); border-radius: 12px; padding: 10px 12px; }
@@ -91,10 +91,10 @@
   .match-bar-row span:last-child { color: var(--primary-text); text-transform: none; letter-spacing: 0; font-size: 12px; }
   .match-bar { height: 6px; border-radius: 999px; background: var(--tile-bg); overflow: hidden; margin-bottom: 12px; }
   .match-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gradient-a), var(--primary)); transition: width 700ms cubic-bezier(.16,.84,.32,1); }
-  .checklist-status { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 
   /* ---------- uni-card — image/heading/description/button card, ported to match the approved reference exactly ---------- */
-  .uni-card { display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; gap: 0; }
+  .uni-card { display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; gap: 0; box-shadow: none; border: 1px solid var(--border-soft); }
+  .uni-card.mo-card-hover:hover { box-shadow: none; }
   .uni-card-photo { position: relative; height: 192px; flex: none; overflow: hidden; background: var(--tile-bg); }
   .uni-card-photo-content { position: absolute; inset: 0; }
   .uni-card-photo-content img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -112,7 +112,7 @@
   .uni-card-dot { color: var(--ink-faint); }
   .uni-card-price { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; }
   .uni-card-price-unit { font-size: 15px; font-weight: 400; color: var(--ink-muted); margin-left: 2px; }
-  .uni-card-expand-toggle { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: var(--primary); background: none; border: 0; border-top: 1px solid var(--border-soft); cursor: pointer; padding: 14px 0 0; margin-top: 10px; width: 100%; }
+  .uni-card-expand-toggle { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: var(--primary); background: none; border: 0; cursor: pointer; padding: 4px 0 0; margin-top: 10px; width: 100%; }
   .uni-card-expand-toggle svg { transition: transform 220ms ease; }
   .uni-card.open .uni-card-expand-toggle svg { transform: rotate(180deg); }
   .uni-card-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms ease; }
@@ -346,20 +346,11 @@
   .dash-welcome .accent { color: var(--ink); }
   .dash-sub { font-size: 14px; color: var(--ink-muted); }
 
-  .dash-toprow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
-  .dash-pills { display: flex; align-items: center; gap: 10px; }
-  .dash-pill { padding: 9px 18px; border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--primary-soft); color: var(--primary); border: 0; transition: background 160ms ease, color 160ms ease; }
-  .dash-pill[data-dash-tab="costs"] { background: var(--secondary-soft); color: var(--secondary); }
-  .dash-pill[data-dash-tab="deadlines"] { background: var(--border-soft); color: var(--ink); }
-  .dash-pill.active { background: var(--primary); color: #fff; }
-  .dash-pill[data-dash-tab="costs"].active { background: var(--secondary); color: #fff; }
-  .dash-pill[data-dash-tab="deadlines"].active { background: var(--ink); color: #fff; }
   .dash-search { width: 100%; max-width: 620px; margin-top: 16px; display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px 20px; cursor: pointer; color: var(--ink-muted); font-size: 15px; box-shadow: 0 4px 16px rgba(26,26,26,.04); }
   .dash-search svg { flex-shrink: 0; color: var(--ink-muted); }
 
   .dash-grid-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: stretch; }
-  .dash-card { background: #fff; border-radius: var(--radius-card); padding: 32px; box-shadow: 0 4px 16px rgba(26,26,26,.04); transition: box-shadow 200ms ease; }
-  .dash-card:hover { box-shadow: 0 8px 24px rgba(26,26,26,.08); }
+  .dash-card { background: #fff; border-radius: var(--radius-card); padding: 32px; border: 1px solid var(--border-soft); }
   .dash-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
   .dash-card-head > span, .dash-card-head > .dash-card-title, .dash-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-eyebrow); }
   .dash-card-head select { border: 1px solid var(--border); border-radius: var(--radius-control); padding: 6px 12px; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink-soft); background: #fff; }
@@ -371,20 +362,10 @@
   .dash-segment { flex: 1; padding: 8px; text-align: center; border: 0; background: none; border-radius: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink-muted); cursor: pointer; }
   .dash-segment.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
-  .dash-subtabs { display: flex; gap: 4px; }
-  .dash-subtab { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--tile-bg); color: var(--ink-muted); border: 0; cursor: pointer; }
-  .dash-subtab.active { background: var(--primary); color: #fff; }
-  .dash-watchlist-rows { display: flex; flex-direction: column; gap: 0; max-height: 190px; overflow-y: auto; }
-  .dash-wl-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
-  .dash-wl-row:last-child { border-bottom: 0; }
-  .dash-wl-icon { width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; }
-  .dash-wl-name { font-size: 14.5px; font-weight: 600; }
-  .dash-wl-sub { font-size: 11px; color: var(--ink-muted); }
-  .dash-wl-right { margin-left: auto; text-align: right; }
-  .dash-wl-price { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 500; background: var(--primary-soft); color: var(--primary); padding: 4px 10px; border-radius: 999px; }
-  .dash-wl-delta { font-size: 11px; font-weight: 700; }
-  .dash-wl-delta.up { color: var(--good); }
-  .dash-wl-delta.down { color: oklch(55% 0.18 25); }
+  .dash-pick-rows { display: flex; flex-direction: column; gap: 0; }
+  .dash-pick-row { font-size: 15px; font-weight: 600; color: var(--ink); padding: 14px 4px; border-bottom: 1px solid var(--border-soft); cursor: pointer; transition: color 160ms ease; }
+  .dash-pick-row:last-child { border-bottom: 0; }
+  .dash-pick-row:hover { color: var(--primary); }
   .dash-empty { font-size: 12.5px; color: var(--ink-muted); text-align: center; padding: 24px 8px; }
 
   .dash-cta { background: var(--secondary-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #6e2700; }
@@ -395,30 +376,13 @@
   .dash-cta-btn:hover { background: #4a1600; }
 
   .dash-portfolio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
-  .dash-pf-tile { background: #fff; border-radius: var(--radius-card); padding: 24px; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 16px rgba(26,26,26,.04); }
+  .dash-pf-tile { background: #fff; border-radius: var(--radius-card); padding: 24px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--border-soft); }
   .dash-pf-photo { width: 64px; height: 64px; border-radius: var(--radius-control); overflow: hidden; flex: none; position: relative; background: var(--tile-bg); }
   .dash-pf-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .dash-pf-photo .uni-card-photo-fallback svg { width: 22px; height: 22px; }
   .dash-pf-name { font-size: 15px; font-weight: 600; color: var(--ink); }
   .dash-pf-meta { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: var(--ink-muted); margin-top: 3px; }
 
-  .dash-chart-card { padding: 22px; }
-  .dash-range-pills { display: flex; gap: 4px; background: var(--tile-bg); border-radius: 999px; padding: 4px; }
-  .dash-range-pill { padding: 7px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: transparent; color: var(--ink-muted); border: 0; cursor: pointer; }
-  .dash-range-pill.active { background: var(--primary); color: #fff; }
-  .dash-chart-wrap { position: relative; width: 100%; height: 260px; }
-  .dash-chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
-  .dash-chart-tooltip {
-    position: absolute; transform: translate(-50%, -115%); background: var(--ink); color: #fff; padding: 8px 12px;
-    border-radius: 12px; font-size: 11.5px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s;
-    box-shadow: 0 10px 24px rgba(20,16,45,.25);
-  }
-  .dash-chart-tooltip.visible { opacity: 1; }
-  .dash-chart-tooltip .t-date { color: oklch(85% 0.02 258); font-size: 10px; margin-bottom: 2px; }
-  .dash-chart-tooltip .t-val { font-weight: 800; }
-  .dash-chart-tooltip .t-delta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; }
-  .dash-chart-axis { font-size: 10.5px; fill: var(--ink-faint); }
-  .dash-chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 20px; font-size: 13px; color: var(--ink-muted); text-align: center; }
 
   @media (max-width: 860px) { .dash-grid-top { grid-template-columns: 1fr; } .dash-portfolio-grid { grid-template-columns: repeat(2, 1fr); } }
 
@@ -452,7 +416,6 @@
   .sheet-close { width: 30px; height: 30px; border-radius: 999px; background: var(--tile-bg); border: 0; cursor: pointer; color: var(--ink-muted); display: flex; align-items: center; justify-content: center; font-size: 15px; }
   .filters-reset { appearance: none; background: none; border: 0; padding: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-muted); cursor: pointer; text-underline-offset: 3px; }
   .filters-reset:hover { color: var(--primary); text-decoration: underline; }
-  .results-sort-trigger { appearance: none; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 4px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13.5px; font-weight: 600; color: var(--primary); cursor: pointer; }
   .sheet-apply-btn { width: 100%; margin-top: 16px; }
 
   .accordion-item + .accordion-item { margin-top: 10px; }
@@ -582,7 +545,6 @@
     #compareGridDesktop { display: none !important; }
     #compareCarouselMobile { display: flex !important; }
 
-    #plannerProgressCard { position: sticky; top: 10px; z-index: 20; }
 
     .dash-sidebar { display: none !important; }
     .dash-page { padding: 16px 16px 100px; gap: 16px; }
@@ -643,22 +605,6 @@
      NAVBAR — slim top bar (shared across all screens except
      Home and Dashboard, which has its own header)
      ========================================================= -->
-<nav class="navbar" id="navbar" style="display:none">
-  <button class="dash-search" id="navSearchBtn" type="button" style="max-width:360px">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-    Search universities, programs…
-  </button>
-  <div class="navbar-icons">
-    <button class="icon-btn" id="navBell" title="Upcoming deadlines" type="button">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
-    </button>
-    <button class="icon-btn" id="navSettings" title="Settings" type="button">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-    </button>
-    <button class="avatar-btn" id="navProfile" title="Profile" type="button">SP</button>
-  </div>
-</nav>
-
 <!-- =========================================================
      BOTTOM NAV (mobile only)
      ========================================================= -->
@@ -757,13 +703,6 @@
         <div class="dash-sub">Here's your study abroad plan overview</div>
       </header>
 
-      <div class="dash-toprow">
-        <div class="dash-pills">
-          <button class="dash-pill" data-dash-tab="overview" type="button">Overview</button>
-          <button class="dash-pill" data-dash-tab="costs" type="button">Cost</button>
-          <button class="dash-pill" data-dash-tab="deadlines" type="button">Deadline</button>
-        </div>
-      </div>
       <button class="dash-search" id="dashAskBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
         Ask Masari AI…
@@ -786,14 +725,9 @@
 
         <div class="dash-card">
           <div class="dash-card-head">
-            <span>Saved Universities</span>
-            <div class="dash-subtabs" id="dashWatchlistTabs">
-              <button class="dash-subtab active" data-sort="match" type="button">Match</button>
-              <button class="dash-subtab" data-sort="cost" type="button">Cost</button>
-              <button class="dash-subtab" data-sort="deadline" type="button">Deadline</button>
-            </div>
+            <span>Masari's Pick</span>
           </div>
-          <div class="dash-watchlist-rows" id="dashWatchlistRows"></div>
+          <div class="dash-pick-rows" id="dashPickRows"></div>
         </div>
 
         <div class="dash-card dash-cta">
@@ -812,16 +746,6 @@
         <div class="dash-portfolio-grid" id="dashPortfolioGrid"></div>
       </div>
 
-      <div class="dash-card dash-chart-card">
-        <div class="dash-card-head">
-          <span>Total Cost Timeline</span>
-          <div class="dash-range-pills" id="dashChartPills"></div>
-        </div>
-        <div class="dash-chart-wrap" id="dashChartWrap">
-          <svg id="dashChartSvg" viewBox="0 0 600 220" preserveAspectRatio="none"></svg>
-          <div class="dash-chart-tooltip" id="dashChartTooltip"></div>
-        </div>
-      </div>
   </div>
   <footer class="app-footer"><div class="app-footer-inner"><div class="app-footer-brand">StudyPath</div><nav class="app-footer-links"><a href="#">About Us</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Contact Support</a></nav><div class="app-footer-copy">© 2026 StudyPath (Masari). Empowering international education.</div></div></footer>
 </div>
@@ -870,9 +794,12 @@
       <div style="display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
           <div style="font-size:14px;font-weight:700;color:var(--ink-soft)" id="resultsCount"></div>
-          <div style="display:flex;align-items:center;gap:8px" class="msr-select" id="resultsSortWrap">
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0" class="msr-select" id="resultsSortWrap">
             <span class="msr-label" style="margin-bottom:0;white-space:nowrap">Sort by:</span>
-            <button type="button" class="results-sort-trigger" id="resultsSortTrigger">Best Match<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+            <button type="button" class="msr-select-trigger" id="resultsSortTrigger" style="width:170px">
+              <span class="msr-select-value">Best Match</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
           </div>
         </div>
         <div class="results-scroll-pane">
@@ -909,8 +836,6 @@
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <button class="btn btn-primary det-primary-action" id="detCompareBtn" type="button"></button>
         <button class="btn btn-outline det-primary-action" id="detSaveBtn" type="button"></button>
-        <button class="btn btn-ghost" id="detPlannerBtn" type="button">Plan application →</button>
-        <button class="btn btn-ghost" id="detCostBtn" type="button">Cost breakdown →</button>
       </div>
     </div>
 
@@ -964,7 +889,7 @@
         <div style="font-size:44px;font-weight:700;letter-spacing:-0.02em;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px">Your Shortlist</div>
         <div style="font-size:17px;color:var(--ink-muted);line-height:1.55">Review your saved university programs. Compare tuition rates, living costs, and academic matches to make an informed decision.</div>
       </div>
-      <div style="display:flex;gap:32px;padding:20px 24px;background:var(--tile-bg);border-radius:14px" id="savedSummary"></div>
+      <div style="display:flex;gap:32px;padding:20px 24px;background:var(--tile-bg);border-radius:14px;box-shadow:none" id="savedSummary"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px" id="savedList"></div>
   </div>
@@ -1036,50 +961,6 @@
 </div>
 
 <!-- =========================================================
-     PLANNER
-     ========================================================= -->
-<div class="screen" id="screenPlanner">
-  <div class="page" style="max-width:900px;margin:0 auto;padding:28px 40px 70px">
-    <div class="mobile-back-row">
-      <button id="plannerBack" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        Back to details
-      </button>
-    </div>
-    <div style="font-size:20px;font-weight:800;margin-bottom:4px">Application planner</div>
-    <div style="font-size:13.5px;color:var(--ink-muted);margin-bottom:20px" id="plannerSubtitle"></div>
-    <div class="card" style="padding:16px;margin-bottom:22px" id="plannerProgressCard">
-      <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft);margin-bottom:8px"><span>Overall progress</span><span id="plannerPct"></span></div>
-      <div style="height:8px;border-radius:999px;background:var(--border-soft);overflow:hidden"><div id="plannerBar" style="height:100%;border-radius:999px;background:var(--primary)"></div></div>
-    </div>
-    <div id="plannerSteps"></div>
-  </div>
-</div>
-
-<!-- =========================================================
-     COST
-     ========================================================= -->
-<div class="screen" id="screenCost">
-  <div class="page" style="max-width:900px;margin:0 auto;padding:28px 40px 70px">
-    <div class="mobile-back-row">
-      <button id="costBack" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        Back to details
-      </button>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-      <div>
-        <div style="font-size:20px;font-weight:800;margin-bottom:4px">Cost breakdown</div>
-        <div style="font-size:13.5px;color:var(--ink-muted)" id="costSubtitle"></div>
-      </div>
-      <div style="display:flex;gap:2px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:4px" id="costCurrencyToggle"></div>
-    </div>
-    <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px" id="costSummary"></div>
-    <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:14px" id="costRows"></div>
-  </div>
-</div>
-
-<!-- =========================================================
      SETTINGS
      ========================================================= -->
 <div class="screen" id="screenSettings">
@@ -1144,7 +1025,7 @@
 
     <div class="card" style="padding:20px">
       <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:oklch(50% 0.18 25)">Clear saved data</div>
-      <p style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;margin:0 0 12px">Erases your profile, saved universities, comparison list, saved searches, checklist progress, and currency preference from this device. This can't be undone.</p>
+      <p style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;margin:0 0 12px">Erases your profile, saved universities, comparison list, saved searches, and currency preference from this device. This can't be undone.</p>
       <button class="btn btn-sm btn-ghost" id="settingsClearData" type="button" style="border-color:oklch(80% 0.1 25);color:oklch(50% 0.18 25)">Clear all saved data</button>
     </div>
 
@@ -1257,11 +1138,11 @@ function renderAccountInfo() {
 // keys (see SYNCED_KEYS below, declared alongside PROFILE_KEY etc.).
 // saveJSON()/saveCurrencyPref() are the only two functions that ever
 // write those keys, so hooking sync into just those two chokepoints
-// covers profile, shortlist, compare list, saved searches, currency,
-// and planner checklist progress without touching each feature
-// individually. Last-write-wins, debounced client-side — see the
+// covers profile, shortlist, compare list, saved searches, and currency
+// without touching each feature individually. Last-write-wins,
+// debounced client-side — see the
 // comment on the /api/sync routes in server.js for why that's enough.
-const SYNCED_KEYS = ['studypath_profile', 'studypath_shortlist', 'studypath_compare_ids', 'studypath_saved_searches', 'studypath_currency', 'studypath_planner_checklist'];
+const SYNCED_KEYS = ['studypath_profile', 'studypath_shortlist', 'studypath_compare_ids', 'studypath_saved_searches', 'studypath_currency'];
 let syncDebounceTimer = null;
 
 function collectSyncBundle() {
@@ -1368,8 +1249,6 @@ const SHORTLIST_KEY = 'studypath_shortlist';
 const COMPARE_KEY = 'studypath_compare_ids';
 const SEARCHES_KEY = 'studypath_saved_searches';
 const CURRENCY_KEY = 'studypath_currency';
-const PLANNER_KEY = 'studypath_planner_checklist';
-const PLANNER_STEPS_KEY = 'studypath_planner_steps_done';
 
 function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch { return fallback; } }
 function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); scheduleSyncToServer(); }
@@ -1384,31 +1263,6 @@ function loadSavedSearches() { return loadJSON(SEARCHES_KEY, []); }
 function saveSavedSearches(list) { saveJSON(SEARCHES_KEY, list); }
 function loadCurrencyPref() { return localStorage.getItem(CURRENCY_KEY) || 'AED'; }
 function saveCurrencyPref(v) { localStorage.setItem(CURRENCY_KEY, v); scheduleSyncToServer(); }
-
-// Real per-university document checklist progress — the user's own
-// checked/unchecked state, not a simulated submission status.
-function loadPlannerChecklist() { return loadJSON(PLANNER_KEY, {}); }
-function togglePlannerChecklistItem(univId, index) {
-  const all = loadPlannerChecklist();
-  const checked = new Set(all[univId] || []);
-  if (checked.has(index)) checked.delete(index); else checked.add(index);
-  all[univId] = [...checked];
-  saveJSON(PLANNER_KEY, all);
-  return all[univId];
-}
-
-// Self-reported completion for the steps we have no way to verify
-// automatically (Apply / Visa / Travel) — the student marks them done
-// themselves, we never fabricate a status for these.
-function loadPlannerStepsDone() { return loadJSON(PLANNER_STEPS_KEY, {}); }
-function togglePlannerStepDone(univId, stepName) {
-  const all = loadPlannerStepsDone();
-  const done = new Set(all[univId] || []);
-  if (done.has(stepName)) done.delete(stepName); else done.add(stepName);
-  all[univId] = [...done];
-  saveJSON(PLANNER_STEPS_KEY, all);
-  return all[univId];
-}
 
 function itemId(m) { return (m.subjectKey || m.subject) + '|' + (m.countryCode || ''); }
 
@@ -1437,21 +1291,19 @@ function showToast(text) {
    ============================================================= */
 const el = {};
 [
-  'appSidebar','navbar','navSearchBtn','navBell','navSettings','navProfile',
+  'appSidebar',
   'bottomNav','bnHome','bnDashboard','bnExplore','bnCompare','bnSaved','bnProfile',
   'screenHome','stageIdle','orb','shell','orbInput','orbClose','stageProcessing','procQuery','homeSuggestions','homeSuggestionsInner',
   'screenDashboard','dashNavDashboard','dashNavExplore','dashNavCompare','dashNavSaved','dashNavProfile','dashNavSettings','dashNavAdvisor',
   'dashAskBtn','dashHoldingFirst','dashHoldingFull','dashHoldingValue','dashHoldingNote',
-  'dashWatchlistTabs','dashWatchlistRows','dashCtaBtn','dashSeeAll','dashPortfolioGrid','dashChartPills','dashChartWrap','dashChartSvg','dashChartTooltip',
+  'dashPickRows','dashCtaBtn','dashSeeAll','dashPortfolioGrid',
   'screenResults','resultsMobileBar','resultsMobileBack','resultsMobileTitle','resultsFilterBtn','resultsFilterSheetPanel','filterSheetClose','filterSheetApplyBtn','filterSheetScrim',
   'resultsSearchInput','resultsSearchBtn','resultsInterpretation','resultsChips','resultsFilters','resultsCount','resultsGrid','msrSelectPortal','msrSelectPortalList','filtersResetBtn','resultsSortTrigger',
-  'screenDetails','backToResults','detHeroCard','detName','detSub','detMatchBadge','detMatchBar','detPhotoPlaceholder','detCompareBtn','detSaveBtn','detPlannerBtn','detCostBtn','detGrid','detAccordion','detWhy','detConsider',
+  'screenDetails','backToResults','detHeroCard','detName','detSub','detMatchBadge','detMatchBar','detPhotoPlaceholder','detCompareBtn','detSaveBtn','detGrid','detAccordion','detWhy','detConsider',
   'detStickyActions','detStickySave','detStickyCompare',
   'screenCompare','compareHasContent','compareGridDesktop','compareCarouselMobile','compareEmpty',
   'screenSaved','savedSummary','savedList',
   'screenProfile','profileEditBtn','pfSubject','pfBudget','pfGrade','pfCountry','pfDegree','pfSave','pfClear','pfSummary',
-  'screenPlanner','plannerBack','plannerSubtitle','plannerPct','plannerBar','plannerSteps',
-  'screenCost','costBack','costSubtitle','costCurrencyToggle','costSummary','costRows',
   'screenSettings','settingsBack','settingsCurrencyToggle','settingsSavedSearches','settingsSavedSearchesEmpty','settingsGoProfile','settingsClearData','settingsAccountEmail','settingsLogout','settingsNavBell','settingsNavProfile',
   'screenAdvisor','advisorChatArea','advisorEmpty','advisorMessages','advisorSuggestions','advisorInput','advisorSendBtn',
   'toast'
@@ -1467,7 +1319,7 @@ let currentResultsParams = {}; // last params runMatchesQuery ran with — Reset
 let currentSortMode = 'match'; // 'match' | 'price-asc' | 'price-desc' — client-side, no re-fetch
 let currency = loadCurrencyPref();
 
-const SCREEN_MAP = { home: 'screenHome', dashboard: 'screenDashboard', results: 'screenResults', details: 'screenDetails', compare: 'screenCompare', saved: 'screenSaved', profile: 'screenProfile', planner: 'screenPlanner', cost: 'screenCost', settings: 'screenSettings', advisor: 'screenAdvisor' };
+const SCREEN_MAP = { home: 'screenHome', dashboard: 'screenDashboard', results: 'screenResults', details: 'screenDetails', compare: 'screenCompare', saved: 'screenSaved', profile: 'screenProfile', settings: 'screenSettings', advisor: 'screenAdvisor' };
 
 function showScreen(name, onShown) {
   const nextEl = el[SCREEN_MAP[name]];
@@ -1484,10 +1336,9 @@ function showScreen(name, onShown) {
 
     el.appSidebar.style.display = name === 'home' ? 'none' : 'flex';
     document.body.classList.toggle('has-sidebar', name !== 'home');
-    el.navbar.style.display = (name === 'home' || name === 'dashboard' || name === 'results' || name === 'compare' || name === 'saved' || name === 'profile' || name === 'settings' || name === 'advisor' || name === 'planner' || name === 'cost') ? 'none' : 'flex';
     ['dashNavDashboard', 'dashNavExplore', 'dashNavCompare', 'dashNavSaved', 'dashNavProfile', 'dashNavSettings', 'dashNavAdvisor'].forEach((t) => el[t].classList.remove('active'));
     if (name === 'dashboard') el.dashNavDashboard.classList.add('active');
-    if (name === 'results' || name === 'details' || name === 'planner' || name === 'cost') el.dashNavExplore.classList.add('active');
+    if (name === 'results' || name === 'details') el.dashNavExplore.classList.add('active');
     if (name === 'compare') el.dashNavCompare.classList.add('active');
     if (name === 'saved') el.dashNavSaved.classList.add('active');
     if (name === 'profile') el.dashNavProfile.classList.add('active');
@@ -1497,7 +1348,7 @@ function showScreen(name, onShown) {
     ['bnHome', 'bnDashboard', 'bnExplore', 'bnCompare', 'bnSaved', 'bnProfile'].forEach((b) => el[b].classList.remove('active'));
     if (name === 'home') el.bnHome.classList.add('active');
     if (name === 'dashboard') el.bnDashboard.classList.add('active');
-    if (name === 'results' || name === 'details' || name === 'planner' || name === 'cost') el.bnExplore.classList.add('active');
+    if (name === 'results' || name === 'details') el.bnExplore.classList.add('active');
     if (name === 'compare') el.bnCompare.classList.add('active');
     if (name === 'saved') el.bnSaved.classList.add('active');
     if (name === 'profile' || name === 'settings') el.bnProfile.classList.add('active');
@@ -1845,7 +1696,7 @@ function applySortMode() {
 el.resultsSortTrigger.addEventListener('click', (e) => {
   openMsrSelect(e.currentTarget, SORT_MODES, currentSortMode, (v) => {
     currentSortMode = v;
-    el.resultsSortTrigger.firstChild.textContent = SORT_MODES.find(([mv]) => mv === v)[1];
+    el.resultsSortTrigger.querySelector('.msr-select-value').textContent = SORT_MODES.find(([mv]) => mv === v)[1];
     applySortMode();
     renderResultsGrid(currentResultsParams);
   });
@@ -2095,8 +1946,6 @@ function renderDetails(r) {
   el.detCompareBtn.textContent = comparing ? '✓ Comparing' : '+ Add to comparison';
   el.detCompareBtn.className = 'btn ' + (comparing ? 'btn-active' : 'btn-primary');
   el.detCompareBtn.onclick = () => { toggleCompareIdFromResult(r); renderDetails(r); };
-  el.detPlannerBtn.onclick = () => openPlanner(r);
-  el.detCostBtn.onclick = () => openCost(r);
 
   el.detGrid.innerHTML =
     '<div class="card" style="padding:18px">' +
@@ -2376,7 +2225,7 @@ function renderSaved() {
   el.savedSummary.innerHTML =
     savedStat('Saved', list.length + ' Universit' + (list.length === 1 ? 'y' : 'ies')) +
     savedStat('Avg. Tuition', avgTuition != null ? fmtAED(avgTuition) : '—') +
-    savedStat('Best Match', best ? best.matchScore.percent + '%' : '—', true);
+    savedStat('Best Match', best && best.matchScore.percent != null ? best.matchScore.percent + '%' : '—', true);
 
   if (!list.length) {
     el.savedList.innerHTML = '<div class="card" style="padding:50px;text-align:center;color:var(--ink-muted);font-size:14px">Nothing saved yet — save universities from Explore or Details.</div>';
@@ -2471,148 +2320,6 @@ el.pfSave.addEventListener('click', () => {
 el.pfClear.addEventListener('click', () => { saveProfile(null); fillProfileForm(null); renderProfileSummary(); renderHomeSuggestions(); showToast('Profile cleared'); });
 
 /* =============================================================
-   PLANNER SCREEN
-   ============================================================= */
-function openPlanner(r) {
-  currentDetail = r;
-  el.plannerSubtitle.textContent = r.university + ' · ' + r.city + ', ' + r.country;
-
-  const univId = r.university + '|' + (r.countryCode || '') + '|' + r.subject;
-  const checkedCount = (loadPlannerChecklist()[univId] || []).length;
-  const totalChecklist = r.checklist.length;
-  const manuallyDone = new Set(loadPlannerStepsDone()[univId] || []);
-  const SELF_REPORT_STEPS = ['Apply', 'Visa', 'Travel'];
-
-  // "Prepare documents" reflects the checklist below. "Apply", "Visa" and
-  // "Travel" have no way for us to verify automatically, so the student
-  // marks them done themselves — we never fabricate their status. "Check
-  // eligibility" stays purely server-computed from real match data.
-  const steps = r.plan.map((step) => {
-    if (step.step === 'Prepare documents') {
-      const status = checkedCount >= totalChecklist && totalChecklist > 0 ? 'done' : checkedCount > 0 ? 'attention' : 'todo';
-      return Object.assign({}, step, { status });
-    }
-    if (SELF_REPORT_STEPS.includes(step.step)) {
-      return Object.assign({}, step, { status: manuallyDone.has(step.step) ? 'done' : step.status });
-    }
-    return step;
-  });
-
-  const doneCount = steps.filter((s) => s.status === 'done').length;
-  const pct = Math.round((doneCount / steps.length) * 100);
-  el.plannerPct.textContent = pct + '%';
-  el.plannerBar.style.width = pct + '%';
-
-  el.plannerSteps.innerHTML = '';
-  steps.forEach((step, i) => {
-    const isLast = i === steps.length - 1;
-    const dotBg = step.status === 'done' ? 'background:var(--primary);color:#fff' : step.status === 'attention' ? 'background:oklch(56% 0.17 258 / 0.15);color:var(--primary);border:2px solid var(--primary)' : 'background:var(--border-soft);color:var(--ink-faint)';
-    const lineBg = step.status === 'done' ? 'background:var(--primary)' : 'background:var(--border)';
-    const wrap = document.createElement('div');
-    wrap.style.display = 'flex'; wrap.style.gap = '16px';
-    wrap.innerHTML =
-      '<div style="display:flex;flex-direction:column;align-items:center">' +
-        '<div style="width:26px;height:26px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;' + dotBg + '">' + (step.status === 'done' ? '✓' : (i + 1)) + '</div>' +
-        (isLast ? '' : '<div style="width:2px;flex:1;' + lineBg + '"></div>') +
-      '</div>' +
-      '<div style="flex:1;padding-bottom:22px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14.5px;font-weight:700;color:' + (step.status === 'todo' || step.status === 'pending' ? 'var(--ink-faint)' : 'var(--ink)') + '">' + step.step + '</div></div>' +
-        '<div style="font-size:12.5px;color:var(--ink-muted);margin-top:2px">' + step.detail + '</div>' +
-        (step.step === 'Prepare documents' ? checklistBlock(r.checklist, univId) : '') +
-        (SELF_REPORT_STEPS.includes(step.step) ? markStepDoneButton(step.step, step.status === 'done') : '') +
-      '</div>';
-    el.plannerSteps.appendChild(wrap);
-  });
-  showScreen('planner');
-}
-
-// The checklist is the one place the planner tracks the *user's* own
-// progress (not a server-computed readiness signal like r.plan above) —
-// checking a box persists to localStorage and drives a real status chip,
-// rather than a simulated Draft/Submitted/Accepted status this app has
-// no way to actually know.
-function checklistStatusChip(univId, total) {
-  const checked = (loadPlannerChecklist()[univId] || []).length;
-  if (!checked) return '<span class="checklist-status" style="background:var(--tile-bg);color:var(--ink-muted)">Not started</span>';
-  if (checked >= total) return '<span class="checklist-status" style="background:var(--primary-soft);color:var(--primary-text)">✓ All documents ready</span>';
-  return '<span class="checklist-status" style="background:var(--accent-warm-bg);color:var(--accent-warm-text)">' + checked + ' of ' + total + ' ready</span>';
-}
-function checklistBlock(items, univId) {
-  const checked = new Set(loadPlannerChecklist()[univId] || []);
-  return '<div style="margin-top:10px;margin-bottom:8px" data-checklist-status>' + checklistStatusChip(univId, items.length) + '</div>' +
-    '<div style="background:oklch(97.3% 0.012 250);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px" data-checklist-wrap data-univ-id="' + univId + '">' +
-    items.map((label, i) => '<button type="button" class="checklist-item-btn" data-checklist-item="' + i + '" style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;text-align:left">' +
-      '<div class="checklist-box" style="width:18px;height:18px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;' + (checked.has(i) ? 'color:#fff;background:var(--primary);border:1.5px solid var(--primary)' : 'color:var(--ink-muted);background:#fff;border:1.5px solid oklch(85% 0.015 255)') + '">' + (checked.has(i) ? '✓' : '') + '</div>' +
-      '<div style="font-size:13px;color:' + (checked.has(i) ? 'var(--ink-faint);text-decoration:line-through' : 'var(--ink-soft)') + '">' + label + '</div></button>').join('') +
-    '</div>';
-}
-function markStepDoneButton(stepName, isDone) {
-  return '<button type="button" class="mark-step-btn" data-mark-step="' + stepName + '" style="margin-top:10px;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;font-size:12.5px;font-weight:700;color:' + (isDone ? 'var(--primary)' : 'var(--ink-muted)') + '">' +
-    '<div style="width:18px;height:18px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;' + (isDone ? 'color:#fff;background:var(--primary);border:1.5px solid var(--primary)' : 'color:var(--ink-muted);background:#fff;border:1.5px solid oklch(85% 0.015 255)') + '">' + (isDone ? '✓' : '') + '</div>' +
-    (isDone ? 'Marked as done' : 'Mark as done') +
-    '</button>';
-}
-el.plannerSteps.addEventListener('click', (e) => {
-  const checklistBtn = e.target.closest('.checklist-item-btn');
-  if (checklistBtn && currentDetail) {
-    const wrap = checklistBtn.closest('[data-checklist-wrap]');
-    togglePlannerChecklistItem(wrap.getAttribute('data-univ-id'), parseInt(checklistBtn.getAttribute('data-checklist-item'), 10));
-    openPlanner(currentDetail);
-    return;
-  }
-  const markBtn = e.target.closest('.mark-step-btn');
-  if (markBtn && currentDetail) {
-    const univId = currentDetail.university + '|' + (currentDetail.countryCode || '') + '|' + currentDetail.subject;
-    togglePlannerStepDone(univId, markBtn.getAttribute('data-mark-step'));
-    openPlanner(currentDetail);
-  }
-});
-
-/* =============================================================
-   COST SCREEN
-   ============================================================= */
-const COST_LABELS = [['tuitionAED', 'Tuition'], ['livingAEDAnnual', 'Living'], ['visaAED', 'Visa'], ['flightAED', 'Flights'], ['otherAED', 'Other']];
-function openCost(r) {
-  currentDetail = r;
-  el.costSubtitle.textContent = r.university + ' · ' + r.city + ', ' + r.country;
-  renderCostCurrencyToggle(r);
-  renderCostBody(r);
-  showScreen('cost');
-}
-function renderCostCurrencyToggle(r) {
-  const hasLocal = !!(r.tuition && r.tuition.local && r.tuition.localCurrency);
-  el.costCurrencyToggle.innerHTML =
-    '<button class="pill ' + (currency === 'AED' ? 'active' : '') + '" id="curBtnAED" style="padding:8px 16px">AED</button>' +
-    (hasLocal ? '<button class="pill ' + (currency === 'local' ? 'active' : '') + '" id="curBtnLocal" style="padding:8px 16px">' + r.tuition.localCurrency + '</button>' : '');
-  document.getElementById('curBtnAED').addEventListener('click', () => { currency = 'AED'; saveCurrencyPref(currency); renderCostCurrencyToggle(r); renderCostBody(r); renderSettingsCurrencyToggle(); });
-  const localBtn = document.getElementById('curBtnLocal');
-  if (localBtn) localBtn.addEventListener('click', () => { currency = 'local'; saveCurrencyPref(currency); renderCostCurrencyToggle(r); renderCostBody(r); renderSettingsCurrencyToggle(); });
-}
-function renderCostBody(r) {
-  const c = r.cost;
-  const max = Math.max(c.tuitionAED, c.livingAEDAnnual, c.visaAED, c.flightAED, c.otherAED);
-  const showLocal = currency === 'local' && r.tuition && r.tuition.local;
-  const tuitionDisplay = showLocal ? r.tuition.local + ' ' + r.tuition.localCurrency + ' (' + fmtAED(c.tuitionAED) + ')' : fmtAED(c.tuitionAED);
-
-  el.costSummary.innerHTML =
-    tileCard('First-year cost', fmtAED(c.firstYearAED)) +
-    tileCard('Following years', fmtAED(c.followingYearAED) + '/yr') +
-    tileCard('Total degree (' + r.durationYears + ' yrs)', fmtAED(c.totalDegreeAED));
-
-  const rows = [
-    ['Tuition', c.tuitionAED, tuitionDisplay],
-    ['Living (annual)', c.livingAEDAnnual, fmtAED(c.livingAEDAnnual)],
-    ['Visa', c.visaAED, fmtAED(c.visaAED)],
-    ['Flights', c.flightAED, fmtAED(c.flightAED)],
-    ['Other (books, insurance, etc.)', c.otherAED, fmtAED(c.otherAED)]
-  ];
-  el.costRows.innerHTML = rows.map(([label, amount, display]) =>
-    '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span style="color:var(--ink-soft);font-weight:600">' + label + '</span><b>' + display + '</b></div>' +
-    '<div style="height:8px;border-radius:999px;background:var(--border-soft);overflow:hidden"><div style="height:100%;border-radius:999px;background:var(--primary);width:' + Math.round(amount / max * 100) + '%"></div></div></div>'
-  ).join('');
-}
-
-/* =============================================================
    SETTINGS SCREEN
    ============================================================= */
 function renderSettingsCurrencyToggle() {
@@ -2649,8 +2356,8 @@ el.settingsLogout.addEventListener('click', () => {
   if (confirm('Log out of StudyPath on this device?')) logOut();
 });
 el.settingsClearData.addEventListener('click', () => {
-  if (!confirm('Clear all saved data from your account? This removes your profile, saved universities, comparisons, saved searches, and checklist progress — everywhere you\'re signed in. This can\'t be undone.')) return;
-  [PROFILE_KEY, SHORTLIST_KEY, COMPARE_KEY, SEARCHES_KEY, CURRENCY_KEY, PLANNER_KEY].forEach((k) => localStorage.removeItem(k));
+  if (!confirm('Clear all saved data from your account? This removes your profile, saved universities, comparisons, and saved searches — everywhere you\'re signed in. This can\'t be undone.')) return;
+  [PROFILE_KEY, SHORTLIST_KEY, COMPARE_KEY, SEARCHES_KEY, CURRENCY_KEY].forEach((k) => localStorage.removeItem(k));
   currency = loadCurrencyPref();
   syncToServer();
   showToast('All saved data cleared');
@@ -2728,36 +2435,8 @@ el.advisorInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.
    (localStorage) and /api/match `cost` shape used everywhere else
    in the app — nothing on this screen is fabricated or simulated.
    ============================================================= */
-let dashSort = 'match';           // 'match' | 'cost' | 'deadline' — drives both the top pills and the watchlist sub-tabs
-let dashChartSelectedId = null;   // which saved university's cost timeline the chart is showing
-
-const DASH_ICON_HUES = [258, 300, 340, 20, 60, 155, 195, 230];
-function dashHash(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return h;
-}
-function dashIconStyle(str) {
-  const hue = DASH_ICON_HUES[dashHash(str || '') % DASH_ICON_HUES.length];
-  return 'background:linear-gradient(135deg, oklch(70% 0.13 ' + hue + '), oklch(50% 0.16 ' + ((hue + 24) % 360) + '))';
-}
-function dashShortCode(name) {
-  const words = (name || '').split(/\s+/).filter(Boolean);
-  const code = words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-  return code || '—';
-}
-function fmtCompact(n) {
-  if (n >= 1000) return Math.round(n / 1000) + 'k';
-  return String(Math.round(n));
-}
 function dashSortList(list) {
   return [...list].sort((a, b) => {
-    if (dashSort === 'cost') return a.cost.firstYearAED - b.cost.firstYearAED;
-    if (dashSort === 'deadline') {
-      const da = a.deadline && a.deadline.daysRemaining != null ? a.deadline.daysRemaining : Infinity;
-      const db = b.deadline && b.deadline.daysRemaining != null ? b.deadline.daysRemaining : Infinity;
-      return da - db;
-    }
     const pa = a.matchScore && a.matchScore.percent != null ? a.matchScore.percent : -1;
     const pb = b.matchScore && b.matchScore.percent != null ? b.matchScore.percent : -1;
     return pb - pa;
@@ -2767,9 +2446,8 @@ function dashSortList(list) {
 function renderDashboard() {
   const list = loadShortlist().filter((x) => x && x.cost);
   renderDashboardHolding(list);
-  renderDashboardWatchlist(list);
+  renderDashboardPick(list);
   renderDashboardPortfolio(list);
-  renderDashboardChart(list);
 }
 
 let dashHoldingMode = 'first';
@@ -2787,30 +2465,24 @@ function renderDashboardHolding(list) {
   el.dashHoldingNote.textContent = (mode === 'total' ? 'Full-degree total across ' : 'First-year total across ') + list.length + ' saved universit' + (list.length === 1 ? 'y' : 'ies');
 }
 
-function renderDashboardWatchlist(list) {
+// "Masari's Pick" — the user's top 3 saved matches, name only, no cost/
+// icons/other data. Deliberately minimal per design direction.
+function renderDashboardPick(list) {
   if (!list.length) {
-    el.dashWatchlistRows.innerHTML = '<div class="dash-empty">No saved universities yet — explore and save a few to see them here.</div>';
+    el.dashPickRows.innerHTML = '<div class="dash-empty">No saved universities yet — explore and save a few to see them here.</div>';
     return;
   }
-  const sorted = dashSortList(list);
-  el.dashWatchlistRows.innerHTML = sorted.map((s) => {
-    const pct = s.matchScore && s.matchScore.percent != null ? s.matchScore.percent : null;
-    const deltaHtml = pct != null
-      ? '<div class="dash-wl-delta ' + (pct >= 70 ? 'up' : 'down') + '">' + pct + '% match</div>'
-      : '<div class="dash-wl-delta" style="color:var(--ink-muted)">—</div>';
-    return '<div class="dash-wl-row" data-id="' + s.id + '">' +
-      '<div class="dash-wl-icon" style="' + dashIconStyle(s.university) + '">' + dashShortCode(s.university) + '</div>' +
-      '<div><div class="dash-wl-name">' + s.university + '</div><div class="dash-wl-sub">' + s.subject + ' · ' + s.country + '</div></div>' +
-      '<div class="dash-wl-right"><div class="dash-wl-price">' + fmtAED(s.cost.firstYearAED) + '</div>' + deltaHtml + '</div>' +
-    '</div>';
-  }).join('');
-  el.dashWatchlistRows.querySelectorAll('.dash-wl-row').forEach((row) => {
+  const top3 = dashSortList(list).slice(0, 3);
+  el.dashPickRows.innerHTML = top3.map((s) =>
+    '<div class="dash-pick-row" data-id="' + s.id + '">' + s.university + '</div>'
+  ).join('');
+  el.dashPickRows.querySelectorAll('.dash-pick-row').forEach((row) => {
     row.addEventListener('click', () => {
       const s = list.find((x) => x.id === row.getAttribute('data-id'));
       if (s) openDetails({ subjectKey: s.subjectKey, subject: s.subject, country: s.country, countryCode: s.countryCode });
     });
   });
-  Motion.stagger(el.dashWatchlistRows.children, [
+  Motion.stagger(el.dashPickRows.children, [
     { opacity: 0, transform: 'translateX(10px)' },
     { opacity: 1, transform: 'translateX(0)' }
   ], { each: 40, duration: 320 });
@@ -2840,127 +2512,9 @@ function renderDashboardPortfolio(list) {
   ], { each: 45, duration: 340 });
 }
 
-function renderDashboardChart(list) {
-  const svg = el.dashChartSvg, wrap = el.dashChartWrap, tooltip = el.dashChartTooltip;
-  const existingEmpty = wrap.querySelector('.dash-chart-empty');
-  if (existingEmpty) existingEmpty.remove();
-
-  if (!list.length) {
-    el.dashChartPills.innerHTML = '';
-    svg.innerHTML = '';
-    tooltip.classList.remove('visible');
-    const empty = document.createElement('div');
-    empty.className = 'dash-chart-empty';
-    empty.textContent = 'Save a university to see its year-by-year cost timeline here.';
-    wrap.appendChild(empty);
-    return;
-  }
-
-  const picks = list.slice(0, 4);
-  if (!dashChartSelectedId || !picks.some((s) => s.id === dashChartSelectedId)) dashChartSelectedId = picks[0].id;
-
-  el.dashChartPills.innerHTML = picks.map((s) =>
-    '<button class="dash-range-pill' + (s.id === dashChartSelectedId ? ' active' : '') + '" data-id="' + s.id + '" type="button">' + dashShortCode(s.university) + '</button>'
-  ).join('');
-  el.dashChartPills.querySelectorAll('.dash-range-pill').forEach((btn) => btn.addEventListener('click', () => {
-    dashChartSelectedId = btn.getAttribute('data-id');
-    renderDashboardChart(loadShortlist().filter((x) => x && x.cost));
-  }));
-
-  const sel = picks.find((s) => s.id === dashChartSelectedId) || picks[0];
-  const years = sel.cost.yearByYearAED || [];
-  if (!years.length) { svg.innerHTML = ''; return; }
-
-  // Match the viewBox to the wrap's real pixel size so 1 SVG unit = 1 CSS
-  // px — with preserveAspectRatio="none" a mismatched viewBox aspect ratio
-  // non-uniformly scales x vs y, which visibly distorts the line AND the
-  // fixed font-size/stroke-width text and dots (looks "stretched"). If this
-  // runs while the screen is still display:none (e.g. called right after
-  // showScreen(), before the crossfade swap applied .active), clientWidth
-  // reads 0 — draw nothing and retry once the browser has actually laid the
-  // card out, instead of drawing into a bogus 0-width viewBox.
-  if (!wrap.clientWidth) { setTimeout(() => renderDashboardChart(list), 50); return; }
-  const W = wrap.clientWidth, H = wrap.clientHeight;
-  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  const padL = 42, padR = 10, padT = 14, padB = 24;
-  const innerW = W - padL - padR, innerH = H - padT - padB;
-  const maxV = Math.max(...years) * 1.08 || 1;
-  const xAt = (i) => padL + (years.length === 1 ? innerW / 2 : (i / (years.length - 1)) * innerW);
-  const yAt = (v) => padT + innerH - (v / maxV) * innerH;
-  const pts = years.map((v, i) => [xAt(i), yAt(v)]);
-
-  const linePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  const areaPath = linePath + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + (padT + innerH) + ' L' + pts[0][0].toFixed(1) + ',' + (padT + innerH) + ' Z';
-
-  let gridSvg = '';
-  for (let g = 0; g <= 4; g++) {
-    const v = (maxV / 4) * g, y = yAt(v);
-    gridSvg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="var(--border-soft)" stroke-width="1"/>';
-    gridSvg += '<text class="dash-chart-axis" x="2" y="' + (y + 4).toFixed(1) + '">' + fmtCompact(v) + '</text>';
-  }
-  const xLabels = years.map((_, i) => '<text class="dash-chart-axis" x="' + xAt(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">Y' + (i + 1) + '</text>').join('');
-  const dotsSvg = pts.map((p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="#fff" stroke="var(--primary)" stroke-width="2"/>').join('');
-
-  svg.innerHTML =
-    '<defs><linearGradient id="dashAreaGrad" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28"/><stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>' +
-    '</linearGradient></defs>' +
-    gridSvg + xLabels +
-    '<path d="' + areaPath + '" fill="url(#dashAreaGrad)" stroke="none"/>' +
-    '<path d="' + linePath + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="dashLinePath"/>' +
-    dotsSvg;
-
-  const lineEl = document.getElementById('dashLinePath');
-  if (lineEl && !Motion.reduced) {
-    const len = lineEl.getTotalLength();
-    lineEl.style.strokeDasharray = String(len);
-    lineEl.style.strokeDashoffset = String(len);
-    lineEl.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 750, easing: 'cubic-bezier(.16,.84,.32,1)', fill: 'forwards' });
-  }
-
-  svg.onmousemove = (e) => {
-    const rect = svg.getBoundingClientRect();
-    const relX = ((e.clientX - rect.left) / rect.width) * W;
-    let nearest = 0, best = Infinity;
-    pts.forEach((p, i) => { const d = Math.abs(p[0] - relX); if (d < best) { best = d; nearest = i; } });
-    const p = pts[nearest];
-    tooltip.style.left = ((p[0] / W) * rect.width) + 'px';
-    tooltip.style.top = ((p[1] / H) * rect.height) + 'px';
-    const val = years[nearest];
-    const prev = nearest > 0 ? years[nearest - 1] : null;
-    const deltaPct = prev ? Math.round(((val - prev) / prev) * 100) : null;
-    tooltip.innerHTML = '<div class="t-date">Year ' + (nearest + 1) + ' of ' + years.length + '</div><span class="t-val">' + fmtAED(val) + '</span>' +
-      (deltaPct != null ? '<span class="t-delta" style="background:' + (deltaPct <= 0 ? 'oklch(85% 0.09 155 / .5)' : 'oklch(85% 0.09 60 / .5)') + ';color:' + (deltaPct <= 0 ? 'oklch(38% 0.1 155)' : 'oklch(42% 0.1 60)') + '">' + (deltaPct > 0 ? '+' : '') + deltaPct + '%</span>' : '');
-    tooltip.classList.add('visible');
-  };
-  svg.onmouseleave = () => tooltip.classList.remove('visible');
-}
-
-el.dashWatchlistTabs.querySelectorAll('.dash-subtab').forEach((btn) => btn.addEventListener('click', () => {
-  dashSort = btn.getAttribute('data-sort');
-  el.dashWatchlistTabs.querySelectorAll('.dash-subtab').forEach((b) => b.classList.toggle('active', b === btn));
-  document.querySelectorAll('.dash-pill[data-dash-tab]').forEach((b) => b.classList.toggle('active', (b.getAttribute('data-dash-tab') === 'costs' && dashSort === 'cost') || (b.getAttribute('data-dash-tab') === 'deadlines' && dashSort === 'deadline') || (b.getAttribute('data-dash-tab') === 'overview' && dashSort === 'match')));
-  const list = loadShortlist().filter((x) => x && x.cost);
-  renderDashboardWatchlist(list);
-  renderDashboardPortfolio(list);
-}));
-document.querySelectorAll('.dash-pill[data-dash-tab]').forEach((btn) => btn.addEventListener('click', () => {
-  document.querySelectorAll('.dash-pill[data-dash-tab]').forEach((b) => b.classList.toggle('active', b === btn));
-  const tab = btn.getAttribute('data-dash-tab');
-  dashSort = tab === 'costs' ? 'cost' : tab === 'deadlines' ? 'deadline' : 'match';
-  el.dashWatchlistTabs.querySelectorAll('.dash-subtab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-sort') === dashSort));
-  const list = loadShortlist().filter((x) => x && x.cost);
-  renderDashboardWatchlist(list);
-  renderDashboardPortfolio(list);
-}));
-
 /* =============================================================
    NAVIGATION WIRING
    ============================================================= */
-el.navSearchBtn.addEventListener('click', () => showScreen('home'));
-el.navBell.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
-el.navSettings.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
-el.navProfile.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
 el.settingsNavBell.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
 el.settingsNavProfile.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
 
@@ -2986,8 +2540,6 @@ el.dashHoldingFirst.addEventListener('click', () => { dashHoldingMode = 'first';
 el.dashHoldingFull.addEventListener('click', () => { dashHoldingMode = 'total'; renderDashboard(); });
 el.profileEditBtn.addEventListener('click', () => { showScreen('settings'); renderSettingsCurrencyToggle(); renderSettingsSavedSearches(); renderAccountInfo(); });
 el.settingsBack.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
-el.plannerBack.addEventListener('click', () => { if (currentDetail) renderDetails(currentDetail); showScreen('details'); });
-el.costBack.addEventListener('click', () => { if (currentDetail) renderDetails(currentDetail); showScreen('details'); });
 
 /* =============================================================
    BOOT

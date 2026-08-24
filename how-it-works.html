@@ -12,10 +12,17 @@
 
 <header class="navbar">
   <nav class="navbar-inner">
-    <a class="navbar-brand" href="index.html"><span class="dot"></span>Masari</a>
+    <a class="navbar-brand" href="index.html">
+      <img class="brand-mark" src="images/masari-mark.png" alt="">
+      <span class="navbar-brand-text">
+        <span class="navbar-brand-name">Masari</span>
+        <span class="navbar-brand-sub">by StudyPath</span>
+      </span>
+    </a>
     <div class="navbar-links">
-      <a class="current" href="how-it-works.html">How it works</a>
+      <a href="index.html">Home</a>
       <a href="features.html">Features</a>
+      <a class="current" href="how-it-works.html">How it works</a>
       <a href="about.html">About</a>
     </div>
     <div class="navbar-right">
@@ -25,92 +32,115 @@
   </nav>
 </header>
 
-<section class="page-hero">
-  <div class="eyebrow">How it works</div>
-  <h1 class="page-h1">Four steps, and every number shows its source.</h1>
-  <p class="page-p">You write one sentence. Masari reads it, ranks 210 hand-researched universities against it, and prices every option in AED.</p>
+<section class="hero-plain">
+  <div class="section-inner">
+    <h1 style="max-width:20ch">From a sentence to a shortlist.</h1>
+    <p style="max-width:58ch">Four steps, roughly twenty minutes for a first pass. Nothing here needs a consultant, and nothing costs you a phone call.</p>
+  </div>
 </section>
 
-<section class="detail-section">
-  <div class="detail-inner">
-    <div class="detail-row">
-      <div class="detail-n">01</div>
-      <div>
-        <h2>Tell us what you want</h2>
-        <p>Describe your ideal university in your own words. Subject, destination, grades, budget, in one sentence.</p>
-        <p>No dropdown gauntlet. If you leave something out, Masari asks for it rather than assuming.</p>
+<section class="steps-section">
+  <div class="section-inner" style="display:flex;flex-direction:column;gap:20px">
+
+    <div class="step-row">
+      <span class="n">01</span>
+      <div class="body">
+        <h2>Say what you're looking for</h2>
+        <p>One sentence is enough &mdash; subject, country, budget, or just the part you're sure about. If you only know "engineering, somewhere in Europe, cheap", start there and narrow later.</p>
       </div>
-      <div class="example-box">
-        <div class="eyebrow">Example query</div>
-        <p>&ldquo;Computer science in Germany, 88% average, under AED 60,000 a year, English taught.&rdquo;</p>
-      </div>
+      <div class="example">"civil engineering, europe, tuition under &euro;8,000, taught in english"</div>
     </div>
 
-    <div class="detail-row">
-      <div class="detail-n">02</div>
-      <div>
-        <h2>Discover your matches</h2>
-        <p>Masari ranks 210 hand-researched universities against what you said and shows the reasoning behind each score.</p>
-        <p>Four factors, scored separately: subject fit, grades, budget, destination. No single opaque percentage.</p>
+    <div class="step-row">
+      <span class="n">02</span>
+      <div class="body">
+        <h2>We match it against real programme data</h2>
+        <p>Your sentence is read into structured criteria, then run against 210 verified university records across 21 countries. You see what was understood and can correct any term before the results load.</p>
       </div>
-      <div class="example-box">
-        <div class="eyebrow">Score breakdown</div>
-        <p>Subject fit 96 &middot; Grades 94 &middot; Budget 88 &middot; Destination 100. Overall 92.</p>
-      </div>
+      <div class="example">210 records searched<br>21 countries<br>0 estimated fields</div>
     </div>
 
-    <div class="detail-row">
-      <div class="detail-n">03</div>
-      <div>
-        <h2>Compare your options</h2>
-        <p>Costs, entry requirements, language of instruction, and deadlines for every shortlisted program, in one table.</p>
-        <p>Each figure carries its label and source, so you can check a number before you rely on it.</p>
+    <div class="step-row">
+      <span class="n">03</span>
+      <div class="body">
+        <h2>Compare what actually decides it</h2>
+        <p>Save the promising ones to a shortlist and read them side by side: first-year cost in one currency, deadline, language of instruction, entry requirement against your grades.</p>
       </div>
-      <div class="example-box">
-        <div class="eyebrow">Cost line</div>
-        <p>Tuition AED 1,300 per year &middot; Verified &middot; TU Berlin fee schedule, checked June 2026.</p>
-      </div>
+      <div class="example">cost &middot; deadline<br>language &middot; entry<br>side by side</div>
     </div>
 
-    <div class="detail-row">
-      <div class="detail-n">04</div>
-      <div>
-        <h2>Make your decision</h2>
-        <p>Save favorites, share the shortlist with your parents, and choose your path with the full cost in front of you.</p>
-        <p>Totals are shown in AED first, with the original currency and conversion date alongside.</p>
+    <div class="step-row">
+      <span class="n">04</span>
+      <div class="body">
+        <h2>Apply with the dates in hand</h2>
+        <p>Turn the shortlist into a calendar of deadlines and required documents, then export it as a PDF with every source listed &mdash; so anyone advising you can check the same numbers you did.</p>
       </div>
-      <div class="example-box">
-        <div class="eyebrow">First-year total</div>
-        <p>AED 52,900 for TU Berlin, of which AED 1,600 is Verified and AED 51,300 is Estimated.</p>
+      <div class="example">15 Jan &middot; Uppsala<br>01 Feb &middot; Trinity<br>31 May &middot; TU M&uuml;nchen</div>
+    </div>
+
+  </div>
+</section>
+
+<section class="leave-section">
+  <div class="section-inner leave-grid">
+    <div>
+      <h2>What you leave with</h2>
+    </div>
+    <div class="leave-list">
+      <div class="leave-item">
+        <span class="k">A shortlist of five</span>
+        <span class="v">Programmes you're actually eligible for, inside the budget you set.</span>
+      </div>
+      <div class="leave-item">
+        <span class="k">A first-year cost figure</span>
+        <span class="v">Tuition plus fees plus a living range &mdash; itemised, in one currency.</span>
+      </div>
+      <div class="leave-item">
+        <span class="k">A dated source list</span>
+        <span class="v">Every number traced to the page it came from and the day we read it.</span>
       </div>
     </div>
   </div>
 </section>
 
-<section class="explainer-section">
-  <h2 class="explainer-h2">What Verified and Estimated mean</h2>
-  <div class="explainer-grid">
-    <div class="explainer-card is-verified">
-      <span class="tag tag-verified">Verified</span>
-      <p>Taken from the university's own published fee page or an official government schedule, with the source linked and the date we last checked it.</p>
-    </div>
-    <div class="explainer-card">
-      <span class="tag tag-estimated">Estimated</span>
-      <p>A modelled range for things no university publishes, such as monthly living costs or flights from Dubai. The method behind the range is shown next to the figure.</p>
+<section class="cta-band">
+  <div class="section-inner cta-band-inner">
+    <h2 style="font-size:clamp(28px,4vw,50px)">Try it with one sentence.</h2>
+    <p>You'll have a first shortlist before your coffee goes cold.</p>
+    <div class="actions">
+      <a class="btn-primary btn-lg btn-on-dark" href="login.html">Start your search</a>
     </div>
   </div>
-  <div style="margin-top:40px"><a class="btn-primary btn-lg" href="login.html">Start your search</a></div>
 </section>
 
 <footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand"><span class="dot"></span>Masari</div>
-    <div class="footer-links">
-      <a href="how-it-works.html">How it works</a>
-      <a href="features.html">Features</a>
-      <a href="about.html">About</a>
+  <div class="section-inner footer-cols">
+    <div>
+      <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+      <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
     </div>
-    <div class="footer-note">Built for UAE students planning to study abroad.</div>
+    <div class="footer-col">
+      <span class="eyebrow">Product</span>
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="login.html">Start your search</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Company</span>
+      <a href="about.html">About</a>
+      <a href="#">Data sources</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Legal</span>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Corrections policy</a>
+    </div>
+  </div>
+  <div class="section-inner footer-bottom">
+    <span>&copy; 2026 StudyPath. Masari is a StudyPath product.</span>
+    <span>Data last verified &middot; 2026 autumn intake</span>
   </div>
 </footer>
 

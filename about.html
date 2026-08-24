@@ -12,10 +12,17 @@
 
 <header class="navbar">
   <nav class="navbar-inner">
-    <a class="navbar-brand" href="index.html"><span class="dot"></span>Masari</a>
+    <a class="navbar-brand" href="index.html">
+      <img class="brand-mark" src="images/masari-mark.png" alt="">
+      <span class="navbar-brand-text">
+        <span class="navbar-brand-name">Masari</span>
+        <span class="navbar-brand-sub">by StudyPath</span>
+      </span>
+    </a>
     <div class="navbar-links">
-      <a href="how-it-works.html">How it works</a>
+      <a href="index.html">Home</a>
       <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
       <a class="current" href="about.html">About</a>
     </div>
     <div class="navbar-right">
@@ -25,57 +32,112 @@
   </nav>
 </header>
 
-<section class="page-hero">
-  <div class="eyebrow">About</div>
-  <h1 class="page-h1">Built in Dubai, for students who need real numbers.</h1>
+<section class="hero-plain">
+  <div class="section-inner">
+    <h1 style="max-width:22ch">We built the tool we couldn't find.</h1>
+    <p style="font-size:22px;line-height:1.65;max-width:56ch;margin-top:36px">Applying abroad is a research problem dressed up as a marketing funnel. We wanted the research part done properly, and the marketing part gone.</p>
+  </div>
 </section>
 
-<section class="about-body">
-  <div class="about-body-inner">
-    <div class="about-prose">
-      <p>Students in the UAE research abroad with a browser full of tabs: a university fee page in euros, a forum thread about rent from 2019, a visa page that has since changed. The numbers never line up, and nobody says which ones to trust.</p>
-      <p>Masari exists to fix the trust problem first. Every university in the dataset was researched by hand. Every cost is either taken from an official published source and labeled Verified, or modelled and labeled Estimated with its method shown. Nothing is filled in to make a page look complete.</p>
-      <p>Match scores work the same way. Instead of one percentage you cannot question, Masari shows the per-factor reasoning behind it: subject fit, grades, budget, destination. You can see why a university ranked where it did, and disagree with it.</p>
-      <p>Costs lead in AED because that is the currency families actually budget in. Conversions and the rate date sit alongside the original figure.</p>
+<section class="about-section">
+  <div class="section-inner about-grid">
+    <div class="about-copy">
+      <p>The first time we tried to compare universities in three countries, the hard part wasn't choosing. It was trusting anything we read. Tuition figures appeared with no year attached. Living costs came from a national average, not the city. Deadlines had quietly moved two months earlier. Half the sites ranking universities were being paid to place them.</p>
+      <p>So we started again from the record instead of the pitch. One university at a time, we read what the institution itself publishes, wrote down each figure with its source and the date, and left the field empty when nothing was published. That is slower. It is also the only version of this product worth using.</p>
     </div>
     <div class="about-side">
-      <div class="about-side-card">
-        <div class="eyebrow">Dataset</div>
-        <div style="margin-top:16px">
-          <div class="about-dataset-row"><div class="about-dataset-k">Universities</div><div class="about-dataset-v">210</div></div>
-          <div class="about-dataset-row"><div class="about-dataset-k">Countries</div><div class="about-dataset-v">21</div></div>
-          <div class="about-dataset-row"><div class="about-dataset-k">Primary currency</div><div class="about-dataset-v">AED</div></div>
-          <div class="about-dataset-row"><div class="about-dataset-k">Cost review cycle</div><div class="about-dataset-v">Quarterly</div></div>
-        </div>
-      </div>
-      <div class="about-side-card">
-        <div class="eyebrow">Principles</div>
-        <div style="margin-top:14px">
-          <div class="principle-item">Label the number or do not show it.</div>
-          <div class="principle-item">Show the reasoning, not just the score.</div>
-          <div class="principle-item">Price everything in AED first.</div>
+      <p>Today Masari holds 210 verified universities across 21 countries. It is not the biggest database in this category, and we're not trying to win that contest. Every record in it can be checked against its source in one click, and every record we can't stand behind isn't in it.</p>
+      <div class="about-stat-card">
+        <span class="eyebrow">Where we are today</span>
+        <div class="about-stat-grid">
+          <div><div class="num">210</div><div class="lbl">Universities</div></div>
+          <div><div class="num accent">21</div><div class="lbl">Countries</div></div>
+          <div><div class="num tertiary">0</div><div class="lbl">Invented numbers</div></div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="cta-wrap" style="padding-top:56px">
-  <div class="cta-band" style="padding:36px 28px">
-    <h2 class="cta-h2" style="font-size:26px;max-width:440px">Your study-abroad journey starts here.</h2>
-    <a class="btn-primary btn-lg" href="login.html">Start your search</a>
+<section class="rules-section">
+  <div class="section-inner">
+    <h2>What counts as a fact here.</h2>
+    <div class="rules-grid">
+      <div class="rules-card">
+        <span class="n">01</span>
+        <h3>It has to come from the institution</h3>
+        <p>A fee is what the university publishes, in the currency it publishes it in, for a stated academic year. Nothing enters from a directory or a brochure.</p>
+      </div>
+      <div class="rules-card">
+        <span class="n">02</span>
+        <h3>It carries a date</h3>
+        <p>Every figure records when we read it. A number without a date is a rumour, and rumours don't get to influence a hundred-thousand-euro decision.</p>
+      </div>
+      <div class="rules-card">
+        <span class="n">03</span>
+        <h3>Missing is a valid answer</h3>
+        <p>If a university doesn't publish something, we show a dash and say so. We would rather look incomplete than be confidently wrong.</p>
+      </div>
+      <div class="rules-card">
+        <span class="n">04</span>
+        <h3>Order is never for sale</h3>
+        <p>No university can pay to appear, rank higher, or be labelled recommended. Results are ordered by your criteria and nothing else.</p>
+      </div>
+    </div>
+
+    <div class="wontdo-card">
+      <div>
+        <span class="eyebrow">And what we won't do</span>
+        <h3>Four things you'll never find in Masari</h3>
+      </div>
+      <div class="wontdo-list">
+        <div class="row"><span class="x">&times;</span><span class="txt">Sponsored placements or paid rankings</span></div>
+        <div class="row"><span class="x">&times;</span><span class="txt">Your details sold on as an agency lead</span></div>
+        <div class="row"><span class="x">&times;</span><span class="txt">Estimated tuition presented as fact</span></div>
+        <div class="row"><span class="x">&times;</span><span class="txt">Countdown timers and manufactured urgency</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="section-inner cta-band-inner">
+    <h2 style="font-size:clamp(28px,4vw,52px)">Your study-abroad journey starts here.</h2>
+    <p>One sentence, 210 universities, and numbers you can check yourself.</p>
+    <div class="actions">
+      <a class="btn-primary btn-lg btn-on-dark" href="login.html">Start your search</a>
+    </div>
   </div>
 </section>
 
 <footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand"><span class="dot"></span>Masari</div>
-    <div class="footer-links">
-      <a href="how-it-works.html">How it works</a>
-      <a href="features.html">Features</a>
-      <a href="about.html">About</a>
+  <div class="section-inner footer-cols">
+    <div>
+      <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+      <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
     </div>
-    <div class="footer-note">Built for UAE students planning to study abroad.</div>
+    <div class="footer-col">
+      <span class="eyebrow">Product</span>
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="login.html">Start your search</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Company</span>
+      <a href="about.html">About</a>
+      <a href="#">Data sources</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Legal</span>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Corrections policy</a>
+    </div>
+  </div>
+  <div class="section-inner footer-bottom">
+    <span>&copy; 2026 StudyPath. Masari is a StudyPath product.</span>
+    <span>Data last verified &middot; 2026 autumn intake</span>
   </div>
 </footer>
 

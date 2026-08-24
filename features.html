@@ -12,10 +12,17 @@
 
 <header class="navbar">
   <nav class="navbar-inner">
-    <a class="navbar-brand" href="index.html"><span class="dot"></span>Masari</a>
+    <a class="navbar-brand" href="index.html">
+      <img class="brand-mark" src="images/masari-mark.png" alt="">
+      <span class="navbar-brand-text">
+        <span class="navbar-brand-name">Masari</span>
+        <span class="navbar-brand-sub">by StudyPath</span>
+      </span>
+    </a>
     <div class="navbar-links">
-      <a href="how-it-works.html">How it works</a>
+      <a href="index.html">Home</a>
       <a class="current" href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
       <a href="about.html">About</a>
     </div>
     <div class="navbar-right">
@@ -25,111 +32,194 @@
   </nav>
 </header>
 
-<section class="page-hero">
-  <div class="eyebrow">Features</div>
-  <h1 class="page-h1">Everything Masari does, and what it refuses to do.</h1>
-  <p class="page-p">Search, costs, comparison, and sourcing. Built for students paying in dirhams.</p>
+<section class="hero-plain">
+  <div class="section-inner">
+    <h1 style="max-width:26ch">Everything you need to get from 210 universities down to five.</h1>
+    <p style="max-width:60ch">Three things do the work: a search that understands sentences, a shortlist that compares like for like, and cost and deadline data you can trace to its source.</p>
+  </div>
 </section>
 
-<section class="why-section" style="border-top:0">
-  <div class="why-inner" style="padding-top:48px;padding-bottom:56px">
-    <div class="card-grid" style="margin-top:0">
-      <div class="feat-card"><div class="feat-mark">01</div><h3>Find universities that match your requirements</h3><p>Describe subject, destination, grades, and budget in plain English, no rigid filters.</p></div>
-      <div class="feat-card"><div class="feat-mark">AED</div><h3>See tuition and estimated costs in AED</h3><p>Tuition, living, visas, and flights broken down in AED first, on every program.</p></div>
-      <div class="feat-card"><div class="feat-mark">21</div><h3>Explore universities across different countries</h3><p>Real, hand-researched programs across 21 countries.</p></div>
-      <div class="feat-card"><div class="feat-mark">&#10003;</div><h3>Distinguish Verified vs Estimated information</h3><p>Every figure labeled with a source, never a guess dressed up as fact.</p></div>
-      <div class="feat-card feat-card-wide"><div class="feat-mark">&#8644;</div><h3>Compare your best options side-by-side</h3><p>Shortlist favorites and compare cost, requirements, and match score.</p></div>
+<section class="feature-blocks">
+  <div class="section-inner" style="display:flex;flex-direction:column;gap:24px">
+
+    <div class="feature-block">
+      <div class="feature-block-copy">
+        <span class="eyebrow">01 &mdash; AI-assisted search</span>
+        <h2>Ask in a sentence, not in filters</h2>
+        <p>Type what you're after the way you'd say it to a friend. Masari reads out subject, country, budget, language and grade band, shows you what it understood, and lets you correct any part of it before searching.</p>
+        <div class="feature-block-list">
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Reads currency, so "under &pound;15k" and "under &euro;18,000" both work</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Maps your grades onto each country's own entry scale</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Never invents a match: unclear terms are asked about, not assumed</span></div>
+        </div>
+      </div>
+      <div class="feature-block-demo">
+        <div class="demo-search">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"></circle><line x1="13.6" y1="13.6" x2="17.6" y2="17.6"></line></svg>
+          <span>engineering in the uae, under aed 150,000 a year</span>
+        </div>
+        <p class="demo-interp">We understood your search as: <b>Engineering, in United Arab Emirates, under AED 150,000/yr</b>. Not right? Adjust the filters below.</p>
+        <div class="demo-chips">
+          <span class="demo-chip subject">Engineering<button class="demo-chip-x" type="button" aria-label="Remove" tabindex="-1"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg></button></span>
+          <span class="demo-chip place">United Arab Emirates<button class="demo-chip-x" type="button" aria-label="Remove" tabindex="-1"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg></button></span>
+          <span class="demo-chip neutral">Under AED 150,000/yr<button class="demo-chip-x" type="button" aria-label="Remove" tabindex="-1"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg></button></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-block reverse">
+      <div class="feature-block-demo">
+        <span class="demo-label">Shortlist &middot; 3 of 5</span>
+        <div class="compare-mini">
+          <div class="compare-mini-label"></div>
+          <div class="compare-mini-uni"><span class="compare-avatar" style="background:var(--primary-tint);color:var(--primary)">TU</span>TU M&uuml;nchen</div>
+          <div class="compare-mini-uni"><span class="compare-avatar" style="background:var(--accent-soft-bg);color:var(--accent)">UU</span>Uppsala</div>
+          <div class="compare-mini-uni"><span class="compare-avatar" style="background:var(--surface-container);color:var(--ink-soft)">TD</span>Trinity Dublin</div>
+
+          <div class="compare-mini-label">Match score</div>
+          <div class="compare-mini-val strong">94</div>
+          <div class="compare-mini-val strong">89</div>
+          <div class="compare-mini-val strong">86</div>
+
+          <div class="compare-mini-label">Tuition / yr</div>
+          <div class="compare-mini-val">&euro;0</div>
+          <div class="compare-mini-val">SEK 96,000</div>
+          <div class="compare-mini-val">&euro;18,500</div>
+
+          <div class="compare-mini-label">First-year total</div>
+          <div class="compare-mini-val">&euro;14,200</div>
+          <div class="compare-mini-val">&euro;19,800</div>
+          <div class="compare-mini-val">&euro;38,600</div>
+
+          <div class="compare-mini-label">Next deadline</div>
+          <div class="compare-mini-val">31 May</div>
+          <div class="compare-mini-val">15 Jan</div>
+          <div class="compare-mini-val">1 Feb</div>
+        </div>
+      </div>
+      <div class="feature-block-copy">
+        <span class="eyebrow">02 &mdash; Shortlist &amp; compare</span>
+        <h2>Five universities, one table</h2>
+        <p>Save anything worth a second look, then compare it on the fields that decide it &mdash; total first-year cost, deadline, language of instruction, entry requirement. Same fields, same currency, same year, every row.</p>
+        <div class="feature-block-list">
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Converted to one currency, with the rate and date shown</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Tag rows as reach, likely or safe &mdash; your own labels</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Export the table as a PDF to share with family or an adviser</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-block">
+      <div class="feature-block-copy">
+        <span class="eyebrow">03 &mdash; Real cost &amp; deadline data</span>
+        <h2>The full first year, itemised</h2>
+        <p>Tuition is rarely the number that changes your decision. Masari holds application fees, visa and permit costs, insurance and a city living range &mdash; each line with the page it came from and the date it was read.</p>
+        <div class="feature-block-list">
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Deadlines per intake, with the document that states them</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Unconfirmed fields are labelled, not filled in</span></div>
+          <div class="row"><span class="arrow">&rarr;</span><span class="txt">Report a figure that looks wrong and we re-check it</span></div>
+        </div>
+      </div>
+      <div class="feature-block-demo">
+        <div class="demo-cost-head">
+          <span class="uni">Trinity College Dublin</span>
+          <span class="yr">First year, 2026/27</span>
+        </div>
+        <div class="cost-rows">
+          <div class="cost-row">
+            <span class="k">Tuition</span>
+            <span class="v-wrap"><b>&euro;18,500</b><span class="confidence-tag is-verified"><span class="dot"></span>Verified &middot; 12 Mar 2026</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="k">Application fee</span>
+            <span class="v-wrap"><b>&euro;55</b><span class="confidence-tag is-verified"><span class="dot"></span>Verified &middot; 12 Mar 2026</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="k">Visa &amp; permit</span>
+            <span class="v-wrap"><b>&euro;300</b><span class="confidence-tag is-verified"><span class="dot"></span>Verified &middot; 03 Feb 2026</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="k">Living, Dublin &middot; monthly</span>
+            <span class="v-wrap"><b>&euro;1,180 &ndash; &euro;1,460</b><span class="confidence-tag is-estimated"><span class="dot"></span>Estimated &middot; modelled range</span></span>
+          </div>
+          <div class="cost-row">
+            <span class="k">Student union levy</span>
+            <span class="v-wrap"><b class="muted">&mdash;</b><span class="confidence-tag is-estimated"><span class="dot"></span>Not published</span></span>
+          </div>
+        </div>
+        <div class="cost-total"><span>First-year total</span><b>&euro;20,335 &ndash; &euro;20,615</b></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="toolkit-section">
+  <div class="section-inner">
+    <h2>Also in the toolkit</h2>
+    <div class="toolkit-grid">
+      <div class="toolkit-card">
+        <span class="eyebrow">Eligibility</span>
+        <h3>Entry-requirement check</h3>
+        <p>Enter your grades once and see where you clear the published minimum &mdash; on each country's own scale, not a converted guess.</p>
+      </div>
+      <div class="toolkit-card">
+        <span class="eyebrow">Timing</span>
+        <h3>Deadline calendar</h3>
+        <p>Your shortlist as dates, in order, with what each application needs from you and when.</p>
+      </div>
+      <div class="toolkit-card">
+        <span class="eyebrow">Budget</span>
+        <h3>Living cost by city</h3>
+        <p>Rent, transport and food ranges for the city you'd actually live in, not the country average.</p>
+      </div>
+      <div class="toolkit-card">
+        <span class="eyebrow">Handover</span>
+        <h3>Export your shortlist</h3>
+        <p>A clean PDF with every source listed, so family or an adviser can check the same numbers.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="cost-section">
-  <h2 class="cost-h2">Cost breakdown, in AED first</h2>
-  <p class="cost-lede">A worked example for one program, with every line labeled and sourced.</p>
-  <div class="cost-table">
-    <div class="cost-row-grid cost-head">
-      <div>Line item</div>
-      <div>Per year</div>
-      <div>Label</div>
-      <div>Source</div>
-    </div>
-    <div class="cost-row-grid cost-body-row">
-      <div class="cost-item" style="font-weight:600">Tuition</div>
-      <div>AED 1,300</div>
-      <div><span class="tag tag-verified">Verified</span></div>
-      <div>University fee page</div>
-    </div>
-    <div class="cost-row-grid cost-body-row">
-      <div class="cost-item">Semester contribution</div>
-      <div>AED 2,600</div>
-      <div><span class="tag tag-verified">Verified</span></div>
-      <div>University fee page</div>
-    </div>
-    <div class="cost-row-grid cost-body-row">
-      <div class="cost-item">Living costs, Berlin</div>
-      <div>AED 44,000</div>
-      <div><span class="tag tag-estimated">Estimated</span></div>
-      <div>Modelled range</div>
-    </div>
-    <div class="cost-row-grid cost-body-row">
-      <div class="cost-item">Student visa and residence</div>
-      <div>AED 300</div>
-      <div><span class="tag tag-verified">Verified</span></div>
-      <div>Federal fee schedule</div>
-    </div>
-    <div class="cost-row-grid cost-body-row">
-      <div class="cost-item">Flights from Dubai, return</div>
-      <div>AED 2,700</div>
-      <div><span class="tag tag-estimated">Estimated</span></div>
-      <div>Fare sample, 12 months</div>
-    </div>
-    <div class="cost-row-grid cost-body-row" style="border-bottom:0">
-      <div class="cost-item">Health insurance</div>
-      <div>AED 2,000</div>
-      <div><span class="tag tag-verified">Verified</span></div>
-      <div>Public insurer rate</div>
-    </div>
-    <div class="cost-row-grid cost-total">
-      <div>Total first year</div>
-      <div>AED 52,900</div>
-      <div></div>
-      <div>Mixed labels</div>
-    </div>
-  </div>
-</section>
-
-<section class="notcov-section">
-  <div class="notcov-card">
+<section class="cta-band cta-band-split">
+  <div class="section-inner cta-band-inner">
     <div>
-      <h3>What Masari does not do</h3>
-      <div class="not-list">
-        <div class="not-item"><span class="dash"></span><span>No sponsored placements. Universities cannot pay to rank higher.</span></div>
-        <div class="not-item"><span class="dash"></span><span>No invented figures. If a number is not published, it is labeled Estimated.</span></div>
-        <div class="not-item"><span class="dash"></span><span>No application fees or agent commissions.</span></div>
-        <div class="not-item"><span class="dash"></span><span>No selling your details to recruiters.</span></div>
-      </div>
+      <h2>Put it against your own shortlist.</h2>
+      <p>Bring three universities you're already considering and see what the numbers say.</p>
     </div>
-    <div>
-      <h3>Coverage today</h3>
-      <div class="coverage-grid">
-        <div class="coverage-item"><div class="coverage-v">210</div><div class="coverage-k">Universities</div></div>
-        <div class="coverage-item"><div class="coverage-v">21</div><div class="coverage-k">Countries</div></div>
-        <div class="coverage-item"><div class="coverage-v">AED</div><div class="coverage-k">Primary currency</div></div>
-        <div class="coverage-item"><div class="coverage-v">Quarterly</div><div class="coverage-k">Cost review cycle</div></div>
-      </div>
-    </div>
+    <a class="btn-primary btn-lg btn-on-dark" href="login.html">Start your search</a>
   </div>
 </section>
 
 <footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand"><span class="dot"></span>Masari</div>
-    <div class="footer-links">
-      <a href="how-it-works.html">How it works</a>
-      <a href="features.html">Features</a>
-      <a href="about.html">About</a>
+  <div class="section-inner footer-cols">
+    <div>
+      <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+      <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
     </div>
-    <div class="footer-note">Built for UAE students planning to study abroad.</div>
+    <div class="footer-col">
+      <span class="eyebrow">Product</span>
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="login.html">Start your search</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Company</span>
+      <a href="about.html">About</a>
+      <a href="#">Data sources</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Legal</span>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Corrections policy</a>
+    </div>
+  </div>
+  <div class="section-inner footer-bottom">
+    <span>&copy; 2026 StudyPath. Masari is a StudyPath product.</span>
+    <span>Data last verified &middot; 2026 autumn intake</span>
   </div>
 </footer>
 

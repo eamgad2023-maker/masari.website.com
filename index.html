@@ -12,10 +12,17 @@
 
 <header class="navbar">
   <nav class="navbar-inner">
-    <a class="navbar-brand" href="index.html"><span class="dot"></span>Masari</a>
+    <a class="navbar-brand" href="index.html">
+      <img class="brand-mark" src="images/masari-mark.png" alt="">
+      <span class="navbar-brand-text">
+        <span class="navbar-brand-name">Masari</span>
+        <span class="navbar-brand-sub">by StudyPath</span>
+      </span>
+    </a>
     <div class="navbar-links">
-      <a href="how-it-works.html">How it works</a>
+      <a class="current" href="index.html">Home</a>
       <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
       <a href="about.html">About</a>
     </div>
     <div class="navbar-right">
@@ -25,101 +32,205 @@
   </nav>
 </header>
 
-<section class="hero-section">
-  <div class="hero-copy">
-    <div class="pill-badge"><span class="pill-dot"></span>Costs shown in AED first</div>
+<section class="hero-centered">
+  <div class="section-inner hero-copy">
     <h1 class="hero-h1">Find the right university for you.</h1>
-    <p class="hero-p">Tell Masari what you want to study, where you want to go, your grades, and your budget. We'll find the best options for you.</p>
+
+    <div class="hero-search-wrap">
+      <div class="hero-search-box">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"></circle><line x1="13.6" y1="13.6" x2="17.6" y2="17.6"></line></svg>
+        <span class="hero-search-text" id="heroSearchText"></span>
+      </div>
+    </div>
+
     <div class="hero-actions">
-      <a class="btn-primary btn-lg" href="login.html">Start your search</a>
+      <a class="btn-primary btn-lg" href="login.html">Start your search
+        <svg class="btn-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="3.5" y1="10" x2="15.5" y2="10"></line><polyline points="10.5,5 15.5,10 10.5,15"></polyline></svg>
+      </a>
       <a class="btn-outline btn-lg" href="how-it-works.html">See how it works</a>
     </div>
-    <div class="hero-stats">
-      <div class="stat"><div class="stat-v">210</div><div class="stat-k">real universities</div></div>
-      <div class="stat"><div class="stat-v">21</div><div class="stat-k">countries</div></div>
-      <div class="stat"><div class="stat-v">0</div><div class="stat-k">invented numbers</div></div>
-    </div>
-  </div>
-
-  <div class="preview-card">
-    <div class="eyebrow">Your query</div>
-    <div class="query-box">Computer science in Germany, 88% average, under AED 60,000 a year</div>
-    <div class="preview-top">
-      <div class="preview-uni">Technische Universität Berlin</div>
-      <div class="preview-match">92 match</div>
-    </div>
-    <div class="preview-sub">BSc Computer Science · Berlin, Germany</div>
-    <div class="preview-rows">
-      <div class="preview-row"><span>Tuition per year</span><span class="preview-row-val"><b>AED 1,300</b><span class="tag tag-verified">Verified</span></span></div>
-      <div class="preview-row"><span>Living costs per year</span><span class="preview-row-val"><b>AED 44,000</b><span class="tag tag-estimated">Estimated</span></span></div>
-      <div class="preview-row"><span>Student visa</span><span class="preview-row-val"><b>AED 300</b><span class="tag tag-verified">Verified</span></span></div>
-    </div>
-    <div class="preview-why">
-      <div class="eyebrow">Why this match</div>
-      <div class="factor-list">
-        <div class="factor-row"><span class="factor-label">Subject fit</span><span class="factor-bar"><span style="width:96%"></span></span><span class="factor-score">96</span></div>
-        <div class="factor-row"><span class="factor-label">Grades</span><span class="factor-bar"><span style="width:94%"></span></span><span class="factor-score">94</span></div>
-        <div class="factor-row"><span class="factor-label">Budget</span><span class="factor-bar"><span style="width:88%"></span></span><span class="factor-score">88</span></div>
-        <div class="factor-row"><span class="factor-label">Destination</span><span class="factor-bar"><span style="width:100%"></span></span><span class="factor-score">100</span></div>
-      </div>
-    </div>
-    <p class="preview-footnote">Sources cited on every figure. Estimates are labeled, never presented as fact.</p>
   </div>
 </section>
 
-<section class="why-section">
-  <div class="why-inner">
-    <div class="why-head">
+<script>
+// Hero search bar: types out a few example queries, highlighting the
+// subject in violet and the destination in orange as they'd be read by
+// Masari's search. Purely decorative — the real input lives on the login
+// screen once a visitor actually starts a search.
+(function () {
+  const el = document.getElementById('heroSearchText');
+  if (!el) return;
+  const queries = [
+    { pre: 'I want to study ', subject: 'Medicine', mid: ' in ', place: 'Egypt', post: ', under AED 60,000 a year' },
+    { pre: 'Show me ', subject: 'Computer science', mid: ' in ', place: 'Germany', post: ', under €12,000 a year' },
+    { pre: 'Find ', subject: 'Economics', mid: ' programmes in ', place: 'Spain', post: ', taught in English' }
+  ];
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function render(pre, subject, mid, place, post) {
+    el.innerHTML =
+      escapeHtml(pre) +
+      (subject ? '<span class="hl-subject">' + escapeHtml(subject) + '</span>' : '') +
+      escapeHtml(mid) +
+      (place ? '<span class="hl-place">' + escapeHtml(place) + '</span>' : '') +
+      escapeHtml(post) +
+      '<span class="hl-cursor">&nbsp;</span>';
+  }
+  function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  if (prefersReducedMotion) {
+    const q = queries[0];
+    render(q.pre, q.subject, q.mid, q.place, q.post);
+    return;
+  }
+
+  let qi = 0;
+  function typeQuery() {
+    const q = queries[qi];
+    const full = q.pre + q.subject + q.mid + q.place + q.post;
+    let i = 0;
+    (function step() {
+      i++;
+      let pre = '', subject = '', mid = '', place = '', post = '';
+      let remaining = i;
+      const take = (len) => { const n = Math.min(remaining, len); remaining -= n; return n; };
+      pre = q.pre.slice(0, take(q.pre.length));
+      subject = q.subject.slice(0, take(q.subject.length));
+      mid = q.mid.slice(0, take(q.mid.length));
+      place = q.place.slice(0, take(q.place.length));
+      post = q.post.slice(0, take(q.post.length));
+      render(pre, subject, mid, place, post);
+      if (i < full.length) {
+        setTimeout(step, 38);
+      } else {
+        setTimeout(() => {
+          qi = (qi + 1) % queries.length;
+          setTimeout(typeQuery, 350);
+        }, 1800);
+      }
+    })();
+  }
+  typeQuery();
+})();
+</script>
+
+<section class="stats-section">
+  <div class="section-inner stats-grid">
+    <div class="stat-card">
+      <div class="num">210</div>
+      <div class="label">Real universities</div>
+      <p class="desc">Each one checked against its own published material, not scraped from a directory.</p>
+    </div>
+    <div class="stat-card">
+      <div class="num accent">21</div>
+      <div class="label">Countries covered</div>
+      <p class="desc">Across Europe, Asia, North America and Oceania &mdash; added by cycle, never by estimate.</p>
+    </div>
+    <div class="stat-card">
+      <div class="num tertiary">0</div>
+      <div class="label">Invented numbers</div>
+      <p class="desc">If a figure can't be sourced, the field stays empty. That is the whole promise.</p>
+    </div>
+  </div>
+</section>
+
+<section class="trust-section">
+  <div class="section-inner">
+    <div class="trust-head">
       <div>
-        <div class="eyebrow">Why Masari</div>
-        <h2 class="section-h2" style="max-width:560px">Search built on numbers you can check.</h2>
+        <h2>Search built on numbers you can check.</h2>
       </div>
-      <p class="why-lede">Every figure carries a label and a source. Match scores show their working. The dataset is hand-researched, not generated.</p>
+      <p>Most study-abroad sites estimate. A tuition figure appears with no year, no currency note and no source, and you find out it was wrong after you've applied. Masari cites instead. Every number carries the document it came from and the date we read it, so you can verify us in one click &mdash; and correct us if we're behind.</p>
     </div>
 
-    <div class="card-grid">
-      <div class="feat-card"><div class="feat-mark">01</div><h3>Find universities that match your requirements</h3><p>Describe subject, destination, grades, and budget in plain English, no rigid filters.</p></div>
-      <div class="feat-card"><div class="feat-mark">AED</div><h3>See tuition and estimated costs in AED</h3><p>Tuition, living, visas, and flights broken down in AED first, on every program.</p></div>
-      <div class="feat-card"><div class="feat-mark">21</div><h3>Explore universities across different countries</h3><p>Real, hand-researched programs across 21 countries.</p></div>
-      <div class="feat-card"><div class="feat-mark">&#10003;</div><h3>Distinguish Verified vs Estimated information</h3><p>Every figure labeled with a source, never a guess dressed up as fact.</p></div>
-      <div class="feat-card feat-card-wide"><div class="feat-mark">&#8644;</div><h3>Compare your best options side-by-side</h3><p>Shortlist favorites and compare cost, requirements, and match score.</p></div>
-    </div>
-    <div style="margin-top:34px"><a class="btn-outline" href="features.html">See all features</a></div>
-  </div>
-</section>
-
-<section class="how-section">
-  <div class="how-inner">
-    <div class="eyebrow">How it works</div>
-    <h2 class="section-h2" style="max-width:540px">From a sentence to a shortlist.</h2>
-    <div class="step-row">
-      <div class="step-item"><div class="step-n">01</div><h3>Tell us what you want</h3><p>Describe your ideal university in your own words.</p></div>
-      <div class="step-item"><div class="step-n">02</div><h3>Discover your matches</h3><p>Masari finds universities based on grades, budget, subject, destination.</p></div>
-      <div class="step-item"><div class="step-n">03</div><h3>Compare your options</h3><p>See costs, requirements, and details in one place.</p></div>
-      <div class="step-item step-item-last"><div class="step-n">04</div><h3>Make your decision</h3><p>Save favorites and choose your path.</p></div>
+    <div class="trust-grid">
+      <div class="trust-card">
+        <span class="eyebrow">Sourced</span>
+        <h3>Every figure has an origin</h3>
+        <p>Tuition, application fees and living-cost ranges come from the university's own published material &mdash; never from a third-party aggregate.</p>
+      </div>
+      <div class="trust-card">
+        <span class="eyebrow">Current</span>
+        <h3>Nothing silently ages</h3>
+        <p>Deadlines and fees are re-checked each intake cycle. Anything we can't re-verify is flagged as unconfirmed rather than quietly carried forward.</p>
+      </div>
+      <div class="trust-card">
+        <span class="eyebrow">Traceable</span>
+        <h3>Blanks stay blank</h3>
+        <p>When a university publishes no number, the field stays empty. You will never see a plausible-looking figure that nobody stands behind.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="cta-wrap">
-  <div class="cta-band">
-    <div>
-      <h2 class="cta-h2">Your study-abroad journey starts here.</h2>
-      <p class="cta-sub">210 real, hand-researched universities across 21 countries.</p>
+<section class="how-preview-section">
+  <div class="section-inner">
+    <div class="how-preview-head">
+      <h2>From a sentence to a shortlist.</h2>
+      <a class="how-preview-link" href="how-it-works.html">See the full walkthrough
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3.5" y1="10" x2="15.5" y2="10"></line><polyline points="10.5,5 15.5,10 10.5,15"></polyline></svg>
+      </a>
     </div>
-    <a class="btn-primary btn-lg" href="login.html">Start your search</a>
+
+    <div class="how-preview-grid">
+      <div class="how-preview-card c1">
+        <span class="n">01</span>
+        <h3>Describe it in your own words</h3>
+        <p>"Economics in Spain, taught in English, under &euro;10,000." No filter grid to learn first.</p>
+      </div>
+      <div class="how-preview-card c2">
+        <span class="n">02</span>
+        <h3>See matches with the numbers attached</h3>
+        <p>Cost, deadline and entry requirements sit on the result &mdash; not three pages deeper.</p>
+      </div>
+      <div class="how-preview-card c3">
+        <span class="n">03</span>
+        <h3>Shortlist, compare, decide</h3>
+        <p>Hold five side by side, sorted by what actually decides it: money and dates.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="section-inner cta-band-inner">
+    <h2>Your study-abroad journey starts here.</h2>
+    <p>Begin with a subject, a country or a budget &mdash; whichever you're sure about. Change your mind as often as you like; the data doesn't move.</p>
+    <div class="actions">
+      <a class="btn-primary btn-lg btn-on-dark" href="login.html">Start your search</a>
+      <a class="btn-outline btn-lg btn-outline-on-dark" href="about.html">Why we built this</a>
+    </div>
   </div>
 </section>
 
 <footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-brand"><span class="dot"></span>Masari</div>
-    <div class="footer-links">
-      <a href="how-it-works.html">How it works</a>
-      <a href="features.html">Features</a>
-      <a href="about.html">About</a>
+  <div class="section-inner footer-cols">
+    <div>
+      <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+      <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
     </div>
-    <div class="footer-note">Built for UAE students planning to study abroad.</div>
+    <div class="footer-col">
+      <span class="eyebrow">Product</span>
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="login.html">Start your search</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Company</span>
+      <a href="about.html">About</a>
+      <a href="#">Data sources</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <span class="eyebrow">Legal</span>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Corrections policy</a>
+    </div>
+  </div>
+  <div class="section-inner footer-bottom">
+    <span>&copy; 2026 StudyPath. Masari is a StudyPath product.</span>
+    <span>Data last verified &middot; 2026 autumn intake</span>
   </div>
 </footer>
 

@@ -179,15 +179,30 @@
   .app-footer-links a:hover { color: var(--primary); }
   .app-footer-copy { font-size: 13.5px; color: var(--secondary); }
 
-  /* Only the card grid scrolls — the filter sidebar, search bar, and
-     chips all stay put. Deliberately NOT position:sticky here: sticky
-     on a flex/grid item turned out to be unreliable in testing (silently
-     never engaging), so instead the whole row is height-bound to the
-     viewport and only .results-scroll-pane gets its own overflow. */
-  .results-layout { height: calc(100vh - 200px); min-height: 420px; }
-  .results-sidebar { height: 100%; overflow-y: auto; padding-right: 12px; }
-  .results-scroll-pane { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
-  .results-header { position: sticky; top: 0; z-index: 30; background: var(--page-bg-1); padding: 16px 0 14px; margin-bottom: -14px; }
+  /* Filters no longer sit in an always-visible column next to the
+     cards (they're a popup now), so there's nothing left that needs
+     the grid held to independent internal scrolling — the whole page
+     scrolls normally, which also stops hover lift/scale on cards near
+     the old pane edges from getting clipped by its overflow. */
+  /* Filters live in a centered popup (not a permanent column) so the
+     card grid gets the full width — opened via .filters-toggle-btn,
+     closed via the shared sheet-scrim/close button also used on mobile.
+     Lives outside #screenResults in the DOM (sibling of the scrim) so
+     the screen's entrance-animation transform/filter never traps this
+     fixed-position popup in a lower stacking context than the scrim. */
+  .results-sidebar {
+    position: fixed; top: 50%; left: 50%; width: 400px; max-width: 90vw;
+    max-height: 85vh; background: var(--card-bg); z-index: 86; padding: 26px 24px; overflow-y: auto;
+    border-radius: var(--radius-card); box-shadow: 0 20px 60px rgba(20,16,45,.22);
+    transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none;
+    transition: transform .22s ease, opacity .22s ease;
+  }
+  .results-sidebar.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+  .results-sidebar .sheet-header, .results-sidebar .sheet-apply-btn { display: flex; }
+  .filters-toggle-btn { appearance: none; display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-radius: var(--radius-control); border: 1px solid #e4e1d8; background: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .filters-toggle-btn:hover { border-color: #d9822f; }
+  .results-scroll-pane { flex: 1; min-height: 0; }
+  .results-header { padding: 16px 0 14px; }
 
   /* ---------- Orb — Masari mesh orb, ported exactly from the approved design file ---------- */
   @keyframes orbBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
@@ -778,22 +793,16 @@
       <div id="resultsChips" class="scroll-chips" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"></div>
     </div>
 
-    <div class="results-layout" style="display:grid;grid-template-columns:252px 1fr;gap:32px;margin-top:32px">
-      <div class="results-sidebar" id="resultsFilterSheetPanel">
-        <div class="sheet-handle"></div>
-        <div class="sheet-header">
-          <div style="display:flex;align-items:baseline;gap:12px">
-            <div class="sheet-title">Filters</div>
-            <button class="filters-reset" id="filtersResetBtn" type="button">Reset</button>
-          </div>
-          <button class="sheet-close" id="filterSheetClose" type="button">×</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:14px" id="resultsFilters"></div>
-        <button class="btn btn-primary sheet-apply-btn" id="filterSheetApplyBtn" type="button">Show results</button>
-      </div>
+    <div class="results-layout" style="display:grid;grid-template-columns:1fr;gap:32px;margin-top:32px">
       <div style="display:flex;flex-direction:column;gap:20px;min-width:0;min-height:0">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
-          <div style="font-size:14px;font-weight:700;color:var(--ink-soft)" id="resultsCount"></div>
+          <div style="display:flex;align-items:center;gap:16px">
+            <button type="button" class="filters-toggle-btn desktop-only-icon" id="resultsFiltersToggleBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              Filters
+            </button>
+            <div style="font-size:14px;font-weight:700;color:var(--ink-soft)" id="resultsCount"></div>
+          </div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0" class="msr-select" id="resultsSortWrap">
             <span class="msr-label" style="margin-bottom:0;white-space:nowrap">Sort by:</span>
             <button type="button" class="msr-select-trigger" id="resultsSortTrigger" style="width:170px">
@@ -810,6 +819,20 @@
   </div>
 </div>
 <div class="sheet-scrim" id="filterSheetScrim"></div>
+<div class="results-sidebar" id="resultsFilterSheetPanel">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div style="display:flex;align-items:baseline;gap:12px">
+      <div class="sheet-title">Filters</div>
+      <button class="filters-reset" id="filtersResetBtn" type="button">Reset</button>
+    </div>
+    <button class="sheet-close" id="filterSheetClose" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg>
+    </button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px" id="resultsFilters"></div>
+  <button class="btn btn-primary sheet-apply-btn" id="filterSheetApplyBtn" type="button">Show results</button>
+</div>
 <div class="msr-select-portal" id="msrSelectPortal" hidden><div class="msr-select-list" id="msrSelectPortalList"></div></div>
 
 <!-- =========================================================
@@ -1297,7 +1320,7 @@ const el = {};
   'screenDashboard','dashNavDashboard','dashNavExplore','dashNavCompare','dashNavSaved','dashNavProfile','dashNavSettings','dashNavAdvisor',
   'dashAskBtn','dashHoldingFirst','dashHoldingFull','dashHoldingValue','dashHoldingNote',
   'dashPickRows','dashCtaBtn','dashSeeAll','dashPortfolioGrid',
-  'screenResults','resultsMobileBar','resultsMobileBack','resultsMobileTitle','resultsFilterBtn','resultsFilterSheetPanel','filterSheetClose','filterSheetApplyBtn','filterSheetScrim',
+  'screenResults','resultsMobileBar','resultsMobileBack','resultsMobileTitle','resultsFilterBtn','resultsFiltersToggleBtn','resultsFilterSheetPanel','filterSheetClose','filterSheetApplyBtn','filterSheetScrim',
   'resultsSearchInput','resultsSearchBtn','resultsInterpretation','resultsChips','resultsFilters','resultsCount','resultsGrid','msrSelectPortal','msrSelectPortalList','filtersResetBtn','resultsSortTrigger',
   'screenDetails','backToResults','detHeroCard','detName','detSub','detMatchBadge','detMatchBar','detPhotoPlaceholder','detCompareBtn','detSaveBtn','detGrid','detAccordion','detWhy','detConsider',
   'detStickyActions','detStickySave','detStickyCompare',
@@ -1504,6 +1527,7 @@ function closeFilterSheet() {
   closeMsrSelect();
 }
 el.resultsFilterBtn.addEventListener('click', openFilterSheet);
+el.resultsFiltersToggleBtn.addEventListener('click', openFilterSheet);
 el.filterSheetClose.addEventListener('click', closeFilterSheet);
 el.filterSheetApplyBtn.addEventListener('click', closeFilterSheet);
 el.filterSheetScrim.addEventListener('click', closeFilterSheet);

@@ -144,6 +144,14 @@ button { cursor: pointer; }
 .hero-plain p { margin: 24px 0 0; font-size: 17px; line-height: 1.7; color: var(--primary-ink); text-wrap: pretty; }
 @media (min-width: 640px) { .hero-plain p { margin-top: 32px; font-size: 20px; } }
 
+/* ---------- Simple prose pages (contact, data sources, privacy, terms, corrections) ---------- */
+.stub-section { padding: 64px 0 96px; }
+.stub-prose { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.stub-prose p { font-size: 16px; line-height: 1.8; color: var(--ink-soft); }
+.stub-prose p:first-of-type { font-size: 18px; color: var(--ink); }
+.stub-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--radius-pill); background: var(--surface-low); border: 1px solid var(--border-soft); font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-soft); width: fit-content; }
+.stub-contact-btn { margin-top: 4px; }
+
 /* ---------- Stat cards (3-up, big mono numbers) ---------- */
 .stats-section { padding: 72px 0; }
 @media (min-width: 640px) { .stats-section { padding: 112px 0; } }

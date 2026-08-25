@@ -26,7 +26,7 @@
       <a href="about.html">About</a>
     </div>
     <div class="navbar-right">
-      <a class="nav-login-link" href="login.html?mode=signin">Log in</a>
+      <a class="nav-login-link" href="login.html#signin">Log in</a>
       <a class="btn-primary" href="login.html">Start your search</a>
     </div>
   </nav>
@@ -47,12 +47,23 @@
       <a class="btn-primary btn-lg" href="login.html">Start your search
         <svg class="btn-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="3.5" y1="10" x2="15.5" y2="10"></line><polyline points="10.5,5 15.5,10 10.5,15"></polyline></svg>
       </a>
-      <a class="btn-outline btn-lg" href="how-it-works.html">See how it works</a>
+      <a class="btn-outline btn-lg" href="login.html#dashboard" id="heroDashboardBtn">Go to dashboard</a>
     </div>
   </div>
 </section>
 
 <script>
+// "Go to dashboard" hero button: send signed-in visitors straight into
+// the app, everyone else through login/signup first. A stored token
+// isn't proof it's still valid, but app.html/login.html already handle
+// a stale token gracefully — this is just routing, not auth.
+(function () {
+  const btn = document.getElementById('heroDashboardBtn');
+  if (btn && localStorage.getItem('studypath_auth_token')) {
+    btn.href = 'app.html#dashboard';
+  }
+})();
+
 // Hero search bar: types out a few example queries, highlighting the
 // subject in violet and the destination in orange as they'd be read by
 // Masari's search. Purely decorative — the real input lives on the login
@@ -218,14 +229,14 @@
     <div class="footer-col">
       <span class="eyebrow">Company</span>
       <a href="about.html">About</a>
-      <a href="#">Data sources</a>
-      <a href="#">Contact</a>
+      <a href="data-sources.html">Data sources</a>
+      <a href="contact.html">Contact</a>
     </div>
     <div class="footer-col">
       <span class="eyebrow">Legal</span>
-      <a href="#">Privacy</a>
-      <a href="#">Terms</a>
-      <a href="#">Corrections policy</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="corrections-policy.html">Corrections policy</a>
     </div>
   </div>
   <div class="section-inner footer-bottom">

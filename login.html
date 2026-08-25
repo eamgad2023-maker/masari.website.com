@@ -117,14 +117,14 @@
     <div class="footer-col">
       <span class="eyebrow">Company</span>
       <a href="about.html">About</a>
-      <a href="#">Data sources</a>
-      <a href="#">Contact</a>
+      <a href="data-sources.html">Data sources</a>
+      <a href="contact.html">Contact</a>
     </div>
     <div class="footer-col">
       <span class="eyebrow">Legal</span>
-      <a href="#">Privacy</a>
-      <a href="#">Terms</a>
-      <a href="#">Corrections policy</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="corrections-policy.html">Corrections policy</a>
     </div>
   </div>
   <div class="section-inner footer-bottom">
@@ -168,9 +168,19 @@ document.querySelectorAll('.auth-field input').forEach((input) => {
   input.addEventListener('input', sync);
 });
 
-// Mode is driven by the tab buttons and initialized from ?mode= so a
-// link like "login.html?mode=signin" still lands on the right tab.
-let mode = new URLSearchParams(location.search).get('mode') === 'signin' ? 'login' : 'signup';
+// Mode and "where to send the visitor after signing in" are both read
+// from the URL hash rather than a query string (e.g. "login.html#signin",
+// "login.html#dashboard") — some static hosts redirect login.html -> login
+// for clean URLs, and that redirect can drop query strings; a hash is
+// never sent to the server, so it can't be stripped in transit.
+const urlHash = location.hash.slice(1);
+let mode = urlHash === 'signin' ? 'login' : 'signup';
+
+// Where to send the visitor once they're actually signed in — e.g. the
+// marketing site's "Go to dashboard" button links to "login.html#dashboard"
+// so the destination survives the login/signup round trip instead of
+// always landing on the orb. Only known screen names are honoured.
+const appDestination = ['dashboard', 'saved', 'compare'].includes(urlHash) ? 'app.html#' + urlHash : 'app.html';
 
 function applyMode() {
   const isSignup = mode === 'signup';
@@ -217,7 +227,7 @@ if (existingToken) {
       // in" without confirmation, just show the normal form.
     });
 }
-el.alreadySignedInContinue.addEventListener('click', () => { window.location.href = 'app.html'; });
+el.alreadySignedInContinue.addEventListener('click', () => { window.location.href = appDestination; });
 el.alreadySignedInLogout.addEventListener('click', () => {
   localStorage.removeItem('studypath_auth_token');
   localStorage.removeItem('studypath_auth_user');
@@ -250,7 +260,7 @@ async function handleAuthResponse(res) {
   }
   localStorage.setItem('studypath_auth_token', data.token);
   localStorage.setItem('studypath_auth_user', JSON.stringify(data.user));
-  window.location.href = 'app.html';
+  window.location.href = appDestination;
   return true;
 }
 

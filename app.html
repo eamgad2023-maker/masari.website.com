@@ -170,14 +170,24 @@
   .pf-snapshot-value { font-size: 15px; font-weight: 600; color: var(--ink); margin-top: 2px; }
   @media (max-width: 860px) { #profileLayout { grid-template-columns: 1fr !important; } }
 
-  /* ---------- Shared footer (Dashboard / Explore / Compare / Saved / Profile) ---------- */
+  /* ---------- Shared footer (Dashboard / Explore / Compare / Saved / Profile) —
+     same markup/classes as the marketing site's footer (see shared.css)
+     so both surfaces show one consistent footer. ---------- */
   .app-footer { border-top: 1px solid var(--border-soft); margin-top: 64px; }
-  .app-footer-inner { max-width: 1280px; margin: 0 auto; padding: 32px 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
-  .app-footer-brand { font-size: 18px; font-weight: 800; }
-  .app-footer-links { display: flex; flex-wrap: wrap; gap: 24px; }
-  .app-footer-links a { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink-muted); text-decoration: none; }
-  .app-footer-links a:hover { color: var(--primary); }
-  .app-footer-copy { font-size: 13.5px; color: var(--secondary); }
+  .app-footer-section-inner { max-width: 1280px; margin: 0 auto; }
+  .footer-cols { padding: 56px 24px 40px; display: grid; grid-template-columns: 1fr; gap: 40px; }
+  @media (min-width: 640px) { .footer-cols { padding: 64px 64px 48px; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 64px; } }
+  .footer-brand-row { display: flex; align-items: center; gap: 12px; }
+  .footer-brand-row .brand-mark { width: 26px; height: 26px; display: block; flex-shrink: 0; object-fit: contain; }
+  .footer-brand-row span.name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .footer-blurb { margin: 24px 0 0; font-size: 15px; line-height: 1.75; color: var(--ink-soft); max-width: 32ch; }
+  .footer-col { display: flex; flex-direction: column; gap: 16px; }
+  .footer-col .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+  .footer-col a { font-size: 15px; color: var(--ink); text-align: left; background: none; border: none; padding: 0; text-decoration: none; }
+  .footer-col a:hover { color: var(--primary); }
+  .footer-bottom { padding: 24px 24px 40px; border-top: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @media (min-width: 640px) { .footer-bottom { padding: 32px 64px 48px; } }
+  .footer-bottom span { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-muted); }
 
   /* Filters no longer sit in an always-visible column next to the
      cards (they're a popup now), so there's nothing left that needs
@@ -341,8 +351,11 @@
     padding: 16px 64px; display: flex; align-items: center; gap: 4px;
   }
   body.has-sidebar { padding-top: 0; }
-  .dash-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; margin-right: 24px; color: inherit; text-decoration: none; cursor: pointer; flex: none; }
-  .dash-nav { display: flex; align-items: center; gap: 3px; }
+  .dash-brand { display: flex; align-items: center; gap: 10px; margin-right: 24px; color: inherit; text-decoration: none; cursor: pointer; flex: none; }
+  .dash-brand-text { display: flex; flex-direction: column; gap: 2px; }
+  .dash-brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
+  .dash-brand-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; font-weight: 500; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-muted); line-height: 1; }
+  .dash-nav { display: flex; align-items: center; justify-content: center; gap: 3px; flex: 1; }
   .dash-nav-item {
     display: flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 999px; border: 0; background: none;
     font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; text-align: left; white-space: nowrap;
@@ -581,8 +594,11 @@
      ========================================================= -->
 <aside class="dash-sidebar" id="appSidebar" style="display:none">
   <a class="dash-brand" href="index.html">
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-    StudyPath
+    <img src="images/masari-mark.png" alt="" width="26" height="26" style="flex:none">
+    <span class="dash-brand-text">
+      <span class="dash-brand-name">Masari</span>
+      <span class="dash-brand-sub">by StudyPath</span>
+    </span>
   </a>
   <nav class="dash-nav">
     <button class="dash-nav-item" id="dashNavDashboard" type="button" title="Dashboard">
@@ -762,7 +778,36 @@
       </div>
 
   </div>
-  <footer class="app-footer"><div class="app-footer-inner"><div class="app-footer-brand">StudyPath</div><nav class="app-footer-links"><a href="#">About Us</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Contact Support</a></nav><div class="app-footer-copy">© 2026 StudyPath (Masari). Empowering international education.</div></div></footer>
+  <footer class="app-footer">
+    <div class="app-footer-section-inner footer-cols">
+      <div>
+        <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+        <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Product</span>
+        <a href="features.html">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="login.html">Start your search</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Company</span>
+        <a href="about.html">About</a>
+        <a href="data-sources.html">Data sources</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Legal</span>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="corrections-policy.html">Corrections policy</a>
+      </div>
+    </div>
+    <div class="app-footer-section-inner footer-bottom">
+      <span>© 2026 StudyPath. Masari is a StudyPath product.</span>
+      <span>Data last verified &middot; 2026 autumn intake</span>
+    </div>
+  </footer>
 </div>
 
 <!-- =========================================================
@@ -899,7 +944,36 @@
       Add universities from results or saved to compare them here.
     </div>
   </div>
-  <footer class="app-footer"><div class="app-footer-inner"><div class="app-footer-brand">StudyPath</div><nav class="app-footer-links"><a href="#">About Us</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Contact Support</a></nav><div class="app-footer-copy">© 2026 StudyPath (Masari). Empowering international education.</div></div></footer>
+  <footer class="app-footer">
+    <div class="app-footer-section-inner footer-cols">
+      <div>
+        <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+        <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Product</span>
+        <a href="features.html">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="login.html">Start your search</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Company</span>
+        <a href="about.html">About</a>
+        <a href="data-sources.html">Data sources</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Legal</span>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="corrections-policy.html">Corrections policy</a>
+      </div>
+    </div>
+    <div class="app-footer-section-inner footer-bottom">
+      <span>© 2026 StudyPath. Masari is a StudyPath product.</span>
+      <span>Data last verified &middot; 2026 autumn intake</span>
+    </div>
+  </footer>
 </div>
 
 <!-- =========================================================
@@ -916,7 +990,36 @@
     </div>
     <div style="display:flex;flex-direction:column;gap:16px" id="savedList"></div>
   </div>
-  <footer class="app-footer"><div class="app-footer-inner"><div class="app-footer-brand">StudyPath</div><nav class="app-footer-links"><a href="#">About Us</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Contact Support</a></nav><div class="app-footer-copy">© 2026 StudyPath (Masari). Empowering international education.</div></div></footer>
+  <footer class="app-footer">
+    <div class="app-footer-section-inner footer-cols">
+      <div>
+        <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+        <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Product</span>
+        <a href="features.html">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="login.html">Start your search</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Company</span>
+        <a href="about.html">About</a>
+        <a href="data-sources.html">Data sources</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Legal</span>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="corrections-policy.html">Corrections policy</a>
+      </div>
+    </div>
+    <div class="app-footer-section-inner footer-bottom">
+      <span>© 2026 StudyPath. Masari is a StudyPath product.</span>
+      <span>Data last verified &middot; 2026 autumn intake</span>
+    </div>
+  </footer>
 </div>
 
 <!-- =========================================================
@@ -980,81 +1083,131 @@
     </div>
     </div>
   </div>
-  <footer class="app-footer"><div class="app-footer-inner"><div class="app-footer-brand">StudyPath</div><nav class="app-footer-links"><a href="#">About Us</a><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Contact Support</a></nav><div class="app-footer-copy">© 2026 StudyPath (Masari). Empowering international education.</div></div></footer>
+  <footer class="app-footer">
+    <div class="app-footer-section-inner footer-cols">
+      <div>
+        <div class="footer-brand-row"><img class="brand-mark" src="images/masari-mark.png" alt=""><span class="name">Masari</span></div>
+        <p class="footer-blurb">A study-abroad search tool by StudyPath. 210 universities, 21 countries, every number sourced.</p>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Product</span>
+        <a href="features.html">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="login.html">Start your search</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Company</span>
+        <a href="about.html">About</a>
+        <a href="data-sources.html">Data sources</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-col">
+        <span class="eyebrow">Legal</span>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="corrections-policy.html">Corrections policy</a>
+      </div>
+    </div>
+    <div class="app-footer-section-inner footer-bottom">
+      <span>© 2026 StudyPath. Masari is a StudyPath product.</span>
+      <span>Data last verified &middot; 2026 autumn intake</span>
+    </div>
+  </footer>
 </div>
 
 <!-- =========================================================
      SETTINGS
      ========================================================= -->
 <div class="screen" id="screenSettings">
-  <div class="page" style="max-width:760px;margin:0 auto;padding:28px 40px 70px;display:flex;flex-direction:column;gap:18px">
+  <div class="page" style="max-width:1280px;margin:0 auto;padding:48px 64px 100px">
     <div class="mobile-back-row" style="margin-bottom:-8px">
       <button id="settingsBack" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         Back to profile
       </button>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
-      <div style="font-size:20px;font-weight:800">Settings</div>
-      <div class="desktop-only-icons" style="display:flex;align-items:center;gap:10px">
-        <button class="icon-btn" id="settingsNavBell" title="Upcoming deadlines" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
-        </button>
-        <button class="avatar-btn" id="settingsNavProfile" title="Profile" type="button">SP</button>
-      </div>
-    </div>
+    <div style="max-width:760px;margin:0 auto">
+      <header class="dash-header" style="margin-bottom:32px">
+        <div class="dash-welcome">Settings</div>
+        <div class="dash-sub">Manage your account, currency and saved data.</div>
+      </header>
 
-    <div class="card" style="padding:20px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div>
-          <div style="font-size:13px;font-weight:700;margin-bottom:2px">Account</div>
-          <div style="font-size:12.5px;color:var(--ink-muted)" id="settingsAccountEmail">—</div>
+      <div style="display:flex;flex-direction:column;gap:24px">
+
+        <div class="card" style="padding:32px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+            <div style="display:flex;align-items:center;gap:14px">
+              <span class="settings-row-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+              </span>
+              <div>
+                <h3 style="font-size:18px;font-weight:600;margin:0">Account</h3>
+                <div style="font-size:13px;color:var(--ink-muted);margin-top:2px" id="settingsAccountEmail">—</div>
+              </div>
+            </div>
+            <button class="btn btn-outline" id="settingsLogout" type="button">Log out</button>
+          </div>
         </div>
-        <button class="btn btn-sm btn-ghost" id="settingsLogout" type="button">Log out</button>
-      </div>
-    </div>
 
-    <div class="card" style="padding:20px">
-      <div class="settings-row" style="margin-bottom:14px">
-        <div class="settings-row-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2c0 2-2.5 1.8-2.5 4"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>
+        <div class="card" style="padding:32px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+            <span class="settings-row-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2c0 2-2.5 1.8-2.5 4"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>
+            </span>
+            <h3 style="font-size:18px;font-weight:600;margin:0">Currency</h3>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:14px;color:var(--ink-soft)">Show costs in</div>
+            <div style="display:flex;gap:2px;background:var(--tile-bg);border-radius:999px;padding:4px" id="settingsCurrencyToggle"></div>
+          </div>
+          <p style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--border-soft)">This is a local display preference — every figure is still sourced in AED first; local-currency figures are only shown where we have a real conversion on file.</p>
         </div>
-        <div class="settings-row-body" style="font-size:13px;font-weight:700">Currency</div>
+
+        <div class="card" style="padding:32px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+            <span class="settings-row-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg>
+            </span>
+            <h3 style="font-size:18px;font-weight:600;margin:0">Saved searches</h3>
+          </div>
+          <div id="settingsSavedSearches"></div>
+          <p style="font-size:12.5px;color:var(--ink-muted);margin-top:10px" id="settingsSavedSearchesEmpty"></p>
+        </div>
+
+        <div class="card" style="padding:32px">
+          <button id="settingsGoProfile" type="button" style="display:flex;width:100%;align-items:center;gap:14px;cursor:pointer;background:none;border:0;padding:0;font-family:inherit;text-align:left">
+            <span class="settings-row-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+            </span>
+            <span style="flex:1"><span style="display:block;font-size:18px;font-weight:600">Preferences</span><span style="display:block;font-size:13px;color:var(--ink-muted);margin-top:2px">Manage study preferences and profile</span></span>
+            <span class="settings-row-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="card" style="padding:32px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+            <span class="settings-row-icon" style="background:oklch(95% 0.03 25);color:oklch(50% 0.18 25)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+            </span>
+            <h3 style="font-size:18px;font-weight:600;margin:0;color:oklch(50% 0.18 25)">Clear saved data</h3>
+          </div>
+          <p style="font-size:13px;color:var(--ink-muted);line-height:1.6;margin:0 0 16px">Erases your profile, saved universities, comparison list, saved searches, and currency preference from this device. This can't be undone.</p>
+          <button class="btn btn-outline" id="settingsClearData" type="button" style="border-color:oklch(80% 0.1 25);color:oklch(50% 0.18 25)">Clear all saved data</button>
+        </div>
+
+        <div class="card" style="padding:32px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+            <span class="settings-row-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><line x1="12" y1="7.5" x2="12" y2="7.6"/></svg>
+            </span>
+            <h3 style="font-size:18px;font-weight:600;margin:0">About the data</h3>
+          </div>
+          <p style="font-size:13px;color:var(--ink-muted);line-height:1.6;margin:0">210 universities across 21 countries, hand-researched with source citations. Searches outside that set can optionally be filled in live by an AI research agent (if configured on the backend) — those results are marked "AI Researched" until reviewed. Nothing here is invented.</p>
+        </div>
+
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-size:13.5px;color:var(--ink-soft)">Show costs in</div>
-        <div style="display:flex;gap:2px;background:var(--tile-bg);border-radius:999px;padding:4px" id="settingsCurrencyToggle"></div>
-      </div>
-      <p style="font-size:12px;color:var(--ink-muted);margin:10px 0 0">This is a local display preference — every figure is still sourced in AED first; local-currency figures are only shown where we have a real conversion on file.</p>
-    </div>
-
-    <div class="card" style="padding:20px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:14px">Saved searches</div>
-      <div id="settingsSavedSearches"></div>
-      <p style="font-size:12px;color:var(--ink-muted);margin-top:10px" id="settingsSavedSearchesEmpty"></p>
-    </div>
-
-    <div class="card" style="padding:20px">
-      <button id="settingsGoProfile" type="button" style="display:flex;width:100%;align-items:center;gap:12px;cursor:pointer;background:none;border:0;padding:0;font-family:inherit;text-align:left">
-        <span class="settings-row-icon">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-        </span>
-        <span style="flex:1"><span style="display:block;font-size:13px;font-weight:700">Preferences</span><span style="display:block;font-size:12px;color:var(--ink-muted);margin-top:2px">Manage study preferences and profile</span></span>
-        <span class="settings-row-chevron">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </span>
-      </button>
-    </div>
-
-    <div class="card" style="padding:20px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:oklch(50% 0.18 25)">Clear saved data</div>
-      <p style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;margin:0 0 12px">Erases your profile, saved universities, comparison list, saved searches, and currency preference from this device. This can't be undone.</p>
-      <button class="btn btn-sm btn-ghost" id="settingsClearData" type="button" style="border-color:oklch(80% 0.1 25);color:oklch(50% 0.18 25)">Clear all saved data</button>
-    </div>
-
-    <div class="card" style="padding:20px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:8px">About the data</div>
-      <p style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;margin:0">210 universities across 21 countries, hand-researched with source citations. Searches outside that set can optionally be filled in live by an AI research agent (if configured on the backend) — those results are marked "AI Researched" until reviewed. Nothing here is invented.</p>
     </div>
   </div>
 </div>
@@ -1327,7 +1480,7 @@ const el = {};
   'screenCompare','compareHasContent','compareGridDesktop','compareCarouselMobile','compareEmpty',
   'screenSaved','savedSummary','savedList',
   'screenProfile','profileEditBtn','pfSubject','pfBudget','pfGrade','pfCountry','pfDegree','pfSave','pfClear','pfSummary',
-  'screenSettings','settingsBack','settingsCurrencyToggle','settingsSavedSearches','settingsSavedSearchesEmpty','settingsGoProfile','settingsClearData','settingsAccountEmail','settingsLogout','settingsNavBell','settingsNavProfile',
+  'screenSettings','settingsBack','settingsCurrencyToggle','settingsSavedSearches','settingsSavedSearchesEmpty','settingsGoProfile','settingsClearData','settingsAccountEmail','settingsLogout',
   'screenAdvisor','advisorChatArea','advisorEmpty','advisorMessages','advisorSuggestions','advisorInput','advisorSendBtn',
   'toast'
 ].forEach((id) => { el[id] = document.getElementById(id); });
@@ -2539,8 +2692,6 @@ function renderDashboardPortfolio(list) {
 /* =============================================================
    NAVIGATION WIRING
    ============================================================= */
-el.settingsNavBell.addEventListener('click', () => { showScreen('saved'); renderSaved(); });
-el.settingsNavProfile.addEventListener('click', () => { showScreen('profile'); fillProfileForm(loadProfile()); renderProfileSummary(); });
 
 el.bnHome.addEventListener('click', () => showScreen('home'));
 el.bnDashboard.addEventListener('click', () => { showScreen('dashboard'); renderDashboard(); });
@@ -2573,7 +2724,16 @@ fillProfileForm(loadProfile());
 renderAccountInfo();
 verifySession();
 syncFromServer();
-showScreen('home');
+// Lets an external link (e.g. the marketing site's "Go to dashboard"
+// button) land on a specific screen instead of always opening the orb.
+// Uses the URL hash rather than a query param — some static hosts
+// redirect app.html -> app for clean URLs, and that redirect can drop
+// query strings; a hash is never sent to the server, so it can't be
+// stripped in transit. Only screens reachable with no other setup are
+// allowed here.
+const requestedScreen = location.hash.slice(1);
+const bootScreen = ['dashboard', 'saved', 'compare'].includes(requestedScreen) ? requestedScreen : 'home';
+showScreen(bootScreen);
 </script>
 </body>
 </html>

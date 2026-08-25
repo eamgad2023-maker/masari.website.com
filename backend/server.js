@@ -20,7 +20,9 @@ const { researchUniversity, researchUniversityOpenQuery } = require('./research'
 const { getUniversityImage } = require('./images');
 const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
-const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth } = require('./auth');
+const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth, issueToken, issuePendingToken, verifyPendingToken, toPublicUser } = require('./auth');
+const { ensureLoginCodesTable, createLoginCode, checkLoginCode } = require('./twofactor');
+const { sendLoginCodeEmail } = require('./email');
 
 // DB_PATH override lets tests point at an isolated, throwaway database
 // instead of the real studypath.db — see test/api-smoke.test.js.
@@ -44,6 +46,7 @@ ensureSeeded();
 // users table lives alongside universities but is never touched by
 // seedDatabase()'s drop-and-recreate, so accounts survive a reseed.
 ensureUsersTable(db);
+ensureLoginCodesTable(db);
 
 // One JSON blob per account: profile, shortlist, compare list, saved
 // searches, currency preference, and planner checklist progress — the
@@ -73,22 +76,60 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.post('/api/auth/signup', (req, res) => {
+// Every successful signup/login (any method) lands here instead of
+// getting a real session directly — a 6-digit code is emailed to the
+// account, and only /api/auth/verify-code ever issues the real token.
+// The pending session is issued regardless of whether the email send
+// itself succeeded: a transient provider outage (or RESEND_API_KEY not
+// being configured yet, in local dev) shouldn't lock every account out
+// entirely — it just means the code has to be found another way (the
+// resend button, or the server console in dev). emailSent tells the
+// client the truth about what actually happened rather than claiming
+// an email went out when it didn't.
+async function startTwoFactor(res, user) {
+  const code = createLoginCode(db, user.id);
+  const emailResult = await sendLoginCodeEmail(user.email, code);
+  res.json({ pendingToken: issuePendingToken(user), email: user.email, emailSent: emailResult.ok });
+}
+
+app.post('/api/auth/signup', async (req, res) => {
   const result = signup(db, req.body || {});
   if (!result.ok) return res.status(400).json({ error: result.error });
-  res.json({ user: result.user, token: result.token });
+  await startTwoFactor(res, result.user);
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const result = login(db, req.body || {});
   if (!result.ok) return res.status(401).json({ error: result.error });
-  res.json({ user: result.user, token: result.token });
+  await startTwoFactor(res, result.user);
 });
 
 app.post('/api/auth/google', async (req, res) => {
   const result = await loginWithGoogle(db, (req.body || {}).accessToken);
   if (!result.ok) return res.status(401).json({ error: result.error });
-  res.json({ user: result.user, token: result.token });
+  await startTwoFactor(res, result.user);
+});
+
+app.post('/api/auth/verify-code', (req, res) => {
+  const { pendingToken, code } = req.body || {};
+  const payload = verifyPendingToken(pendingToken);
+  if (!payload) return res.status(401).json({ error: 'Verification session expired — start over.' });
+  const check = checkLoginCode(db, payload.sub, code);
+  if (!check.ok) return res.status(400).json({ error: check.error });
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+  if (!user) return res.status(401).json({ error: 'Account no longer exists.' });
+  res.json({ user: toPublicUser(user), token: issueToken(user) });
+});
+
+app.post('/api/auth/resend-code', async (req, res) => {
+  const { pendingToken } = req.body || {};
+  const payload = verifyPendingToken(pendingToken);
+  if (!payload) return res.status(401).json({ error: 'Verification session expired — start over.' });
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub);
+  if (!user) return res.status(401).json({ error: 'Account no longer exists.' });
+  const code = createLoginCode(db, user.id);
+  const emailResult = await sendLoginCodeEmail(user.email, code);
+  res.json({ ok: true, emailSent: emailResult.ok });
 });
 
 app.get('/api/auth/me', requireAuth(db), (req, res) => {

@@ -37,6 +37,25 @@ function issueToken(user) {
   return jwt.sign({ sub: user.id, email: user.email }, SECRET, { expiresIn: TOKEN_TTL });
 }
 
+// A short-lived, single-purpose token issued right after credentials
+// check out (password or Google) but before 2FA is satisfied. It can
+// only ever be redeemed at /api/auth/verify-code — the "purpose" claim
+// stops it being mistaken for (or reused as) a real session token even
+// if it leaked, and the short TTL limits how long an unverified login
+// attempt stays live.
+const PENDING_TTL = '10m';
+function issuePendingToken(user) {
+  return jwt.sign({ sub: user.id, email: user.email, purpose: 'login-2fa' }, SECRET, { expiresIn: PENDING_TTL });
+}
+function verifyPendingToken(token) {
+  try {
+    const payload = jwt.verify(token, SECRET);
+    return payload.purpose === 'login-2fa' ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 function signup(db, { email, password, name }) {
   email = (email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { ok: false, error: 'Enter a valid email address.' };
@@ -118,4 +137,4 @@ function requireAuth(db) {
   };
 }
 
-module.exports = { ensureUsersTable, signup, login, loginWithGoogle, verifyToken, requireAuth, toPublicUser };
+module.exports = { ensureUsersTable, signup, login, loginWithGoogle, verifyToken, requireAuth, toPublicUser, issueToken, issuePendingToken, verifyPendingToken };

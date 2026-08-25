@@ -48,6 +48,25 @@
         <button class="btn-outline" id="alreadySignedInLogout" type="button" style="width:100%;justify-content:center;margin-top:10px">Log out</button>
       </div>
 
+      <div id="twoFactorArea" style="display:none">
+        <h2 style="font-size:24px;font-weight:700;letter-spacing:-0.02em;margin:0">Check your email</h2>
+        <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:var(--ink-soft)">Enter the 6-digit code we sent to <b id="twoFactorEmail" style="color:var(--ink)"></b>.</p>
+
+        <form class="auth-fields" id="twoFactorForm" style="margin-top:24px">
+          <div class="auth-error" id="twoFactorError"></div>
+          <div class="auth-field">
+            <input id="twoFactorCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder=" " maxlength="6" />
+            <label for="twoFactorCode">6-digit code</label>
+          </div>
+          <button class="auth-submit" id="twoFactorSubmit" type="submit">Verify</button>
+        </form>
+
+        <div style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <button type="button" id="twoFactorBack" style="background:none;border:0;padding:0;font-size:13.5px;color:var(--ink-muted);cursor:pointer">Use a different account</button>
+          <button type="button" id="twoFactorResend" style="background:none;border:0;padding:0;font-size:13.5px;font-weight:600;color:var(--primary);cursor:pointer">Resend code</button>
+        </div>
+      </div>
+
       <div id="loginFormArea">
         <div class="auth-toggle">
           <button class="auth-toggle-btn" id="tabLogin" type="button">Log in</button>
@@ -151,7 +170,8 @@ const el = {};
 ['tabLogin', 'tabSignup', 'authH1', 'authBlurb', 'authNameField', 'authConfirmField', 'authSubmit',
  'authDemoBox', 'authFinePrint', 'authForm', 'authError', 'authEmail', 'authPassword',
  'authConfirmPassword', 'authName', 'authPwToggle', 'authDemoFill', 'authGoogleBtn',
- 'alreadySignedIn', 'alreadySignedInEmail', 'alreadySignedInContinue', 'alreadySignedInLogout', 'loginFormArea']
+ 'alreadySignedIn', 'alreadySignedInEmail', 'alreadySignedInContinue', 'alreadySignedInLogout', 'loginFormArea',
+ 'twoFactorArea', 'twoFactorEmail', 'twoFactorForm', 'twoFactorError', 'twoFactorCode', 'twoFactorSubmit', 'twoFactorBack', 'twoFactorResend']
   .forEach((id) => { el[id] = document.getElementById(id); });
 
 // Floating labels: the label sits centered in the field at rest and
@@ -248,9 +268,12 @@ function setLoading(loading) {
   el.authSubmit.textContent = loading ? 'Please wait…' : (mode === 'signup' ? 'Create account' : 'Log in');
 }
 
-// Shared tail end of every auth flow (password, demo, Google): store
-// the session and hand off to the app. Returns true on success so
-// callers can branch if they need to.
+// Shared tail end of every auth flow (password, demo, Google): the
+// server never hands back a real session directly — a successful
+// signup/login instead returns a pendingToken and emails a 6-digit
+// code, so this always lands on the 2FA step next. Returns true on
+// success so callers can branch if they need to.
+let pendingAuthToken = null;
 async function handleAuthResponse(res) {
   let data;
   try { data = await res.json(); } catch { data = {}; }
@@ -258,11 +281,85 @@ async function handleAuthResponse(res) {
     showError(data.error || 'Something went wrong, try again.');
     return false;
   }
-  localStorage.setItem('studypath_auth_token', data.token);
-  localStorage.setItem('studypath_auth_user', JSON.stringify(data.user));
-  window.location.href = appDestination;
+  pendingAuthToken = data.pendingToken;
+  showTwoFactorStep(data.email, data.emailSent);
   return true;
 }
+
+function showTwoFactorStep(email, emailSent) {
+  el.loginFormArea.style.display = 'none';
+  el.twoFactorArea.style.display = '';
+  el.twoFactorEmail.textContent = email || '';
+  el.twoFactorCode.value = '';
+  el.twoFactorCode.closest('.auth-field').classList.remove('is-active');
+  clearTwoFactorError();
+  // Honest about what actually happened — never claim an email went out
+  // if the server couldn't confirm it did (e.g. the email provider isn't
+  // configured yet, or a transient send failure).
+  if (emailSent === false) showTwoFactorError("We couldn't confirm that email sent — try Resend, or check with support if nothing arrives.");
+  el.twoFactorCode.focus();
+}
+
+function showTwoFactorError(message) { el.twoFactorError.textContent = message; el.twoFactorError.classList.add('visible'); }
+function clearTwoFactorError() { el.twoFactorError.classList.remove('visible'); }
+
+el.twoFactorForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = el.twoFactorCode.value.trim();
+  clearTwoFactorError();
+  if (!/^\d{6}$/.test(code)) { showTwoFactorError('Enter the 6-digit code from your email.'); return; }
+  completeTwoFactor(fetch(BACKEND_URL + '/api/auth/verify-code', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pendingToken: pendingAuthToken, code })
+  }));
+});
+
+async function completeTwoFactor(fetchPromise) {
+  clearTwoFactorError();
+  el.twoFactorSubmit.disabled = true;
+  el.twoFactorSubmit.textContent = 'Verifying…';
+  try {
+    const res = await fetchPromise;
+    let data;
+    try { data = await res.json(); } catch { data = {}; }
+    if (!res.ok) { showTwoFactorError(data.error || 'Something went wrong, try again.'); return; }
+    localStorage.setItem('studypath_auth_token', data.token);
+    localStorage.setItem('studypath_auth_user', JSON.stringify(data.user));
+    window.location.href = appDestination;
+  } catch {
+    showTwoFactorError('Could not reach the Masari server.');
+  } finally {
+    el.twoFactorSubmit.disabled = false;
+    el.twoFactorSubmit.textContent = 'Verify';
+  }
+}
+
+el.twoFactorResend.addEventListener('click', async () => {
+  clearTwoFactorError();
+  el.twoFactorResend.disabled = true;
+  try {
+    const res = await fetch(BACKEND_URL + '/api/auth/resend-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pendingToken: pendingAuthToken })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showTwoFactorError(data.error || 'Could not resend the code.');
+    } else if (data.emailSent === false) {
+      showTwoFactorError("We couldn't confirm that email sent — try again shortly, or contact support.");
+    }
+  } catch {
+    showTwoFactorError('Could not reach the Masari server.');
+  } finally {
+    el.twoFactorResend.disabled = false;
+  }
+});
+
+el.twoFactorBack.addEventListener('click', () => {
+  pendingAuthToken = null;
+  el.twoFactorArea.style.display = 'none';
+  el.loginFormArea.style.display = '';
+});
 
 async function completeAuth(fetchPromise) {
   clearError();

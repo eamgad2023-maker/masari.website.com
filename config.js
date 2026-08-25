@@ -14,5 +14,5 @@
 window.STUDYPATH_CONFIG = {
   BACKEND_URL: (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
     ? 'http://localhost:3000'
-    : 'https://api.masari.website'
+    : 'https://studypath-backend-zali.onrender.com'
 };

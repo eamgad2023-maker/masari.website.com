@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Log in to Masari</title>
+<meta name="description" content="Log in or create a free Masari account to save universities, compare costs, and pick up your shortlist across devices." />
+<link rel="icon" type="image/png" href="images/masari-mark.png" />
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
 <link href="fonts/ibmplexmono.css" rel="stylesheet">
 <link href="shared.css" rel="stylesheet">
@@ -262,10 +264,24 @@ el.authPwToggle.addEventListener('click', () => {
 function showError(message) { el.authError.textContent = message; el.authError.classList.add('visible'); }
 function clearError() { el.authError.classList.remove('visible'); }
 
+// The backend runs on a free tier that spins down after a period of no
+// traffic — the very first request after that can take 30-50s to wake
+// it back up, which would otherwise look identical to a silent hang.
+// Past a few seconds this is almost certainly that, so say so instead
+// of leaving the button reading "Please wait…" for half a minute.
+let loadingHintTimer = null;
 function setLoading(loading) {
   el.authSubmit.disabled = loading;
   el.authDemoFill.disabled = loading;
-  el.authSubmit.textContent = loading ? 'Please wait…' : (mode === 'signup' ? 'Create account' : 'Log in');
+  clearTimeout(loadingHintTimer);
+  if (!loading) {
+    el.authSubmit.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+    return;
+  }
+  el.authSubmit.textContent = 'Please wait…';
+  loadingHintTimer = setTimeout(() => {
+    el.authSubmit.textContent = 'Waking up the server… (up to a minute)';
+  }, 4000);
 }
 
 // Shared tail end of every auth flow (password, demo, Google): the
@@ -318,6 +334,7 @@ async function completeTwoFactor(fetchPromise) {
   clearTwoFactorError();
   el.twoFactorSubmit.disabled = true;
   el.twoFactorSubmit.textContent = 'Verifying…';
+  const hintTimer = setTimeout(() => { el.twoFactorSubmit.textContent = 'Waking up the server… (up to a minute)'; }, 4000);
   try {
     const res = await fetchPromise;
     let data;
@@ -329,6 +346,7 @@ async function completeTwoFactor(fetchPromise) {
   } catch {
     showTwoFactorError('Could not reach the Masari server.');
   } finally {
+    clearTimeout(hintTimer);
     el.twoFactorSubmit.disabled = false;
     el.twoFactorSubmit.textContent = 'Verify';
   }

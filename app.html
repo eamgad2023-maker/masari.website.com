@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>StudyPath — Study Abroad Info Aggregator</title>
+<link rel="icon" type="image/png" href="images/masari-mark.png" />
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
 <link href="fonts/ibmplexmono.css" rel="stylesheet">
 <link href="motion.css" rel="stylesheet">
@@ -2532,7 +2533,7 @@ function renderSettingsSavedSearches() {
   list.forEach((q, i) => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border-soft)';
-    row.innerHTML = '<div style="font-size:13px;color:var(--ink-soft)">' + q + '</div>' +
+    row.innerHTML = '<div style="font-size:13px;color:var(--ink-soft)">' + escapeHtml(q) + '</div>' +
       '<div style="display:flex;gap:14px">' +
         '<button class="rerun-btn" style="font-size:12.5px;font-weight:700;color:var(--primary);cursor:pointer;background:none;border:0">Run again</button>' +
         '<button class="remove-btn" style="font-size:12.5px;font-weight:700;color:var(--ink-muted);cursor:pointer;background:none;border:0">Remove</button>' +

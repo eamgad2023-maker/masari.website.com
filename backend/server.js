@@ -337,16 +337,33 @@ const REGION_ALIASES = [
   { alias: 'oceania', region: 'oceania' }
 ].sort((a, b) => b.alias.length - a.alias.length);
 
+// Alias values are plain country/subject names/phrases, but escaping
+// keeps this safe if one ever contains a regex-special character.
+function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+// Word-boundary match, not a bare substring check. Short curated
+// aliases like "us" or "uk" (see seed-data.json's countryAliases) are
+// real, deliberate shortcuts for "usa"/"united states" — but a plain
+// .includes() also matches "us" inside "russia" and "uk" inside
+// "ukraine", silently mis-parsing a search for one country as a
+// completely different one. \b anchors the alias as a whole word (or
+// whole phrase, for multi-word aliases like "united states"), so it
+// only matches when the alias appears as itself, not as a fragment
+// buried inside an unrelated word.
+function matchesAlias(lower, alias) {
+  return new RegExp('\\b' + escapeRegExp(alias) + '\\b', 'i').test(lower);
+}
+
 function parseRegion(text) {
   const lower = text.toLowerCase();
-  const hit = REGION_ALIASES.find((r) => lower.includes(r.alias));
+  const hit = REGION_ALIASES.find((r) => matchesAlias(lower, r.alias));
   return hit ? hit.region : null;
 }
 
 function parseQuery(text, keywords) {
   const lower = text.toLowerCase();
-  const subjectAlias = keywords.subjectAliases.find((a) => lower.includes(a));
-  const countryAlias = keywords.countryAliases.find((a) => lower.includes(a));
+  const subjectAlias = keywords.subjectAliases.find((a) => matchesAlias(lower, a));
+  const countryAlias = keywords.countryAliases.find((a) => matchesAlias(lower, a));
   const subject = subjectAlias ? keywords.subjectMap.get(subjectAlias) : null;
   const countryCode = countryAlias ? keywords.countryMap.get(countryAlias) : null;
 

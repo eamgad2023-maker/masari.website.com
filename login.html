@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Log in to Masari</title>
 <meta name="description" content="Log in or create a free Masari account to save universities, compare costs, and pick up your shortlist across devices." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Masari" />
+<meta property="og:title" content="Log in to Masari" />
+<meta property="og:description" content="Log in or create a free Masari account to save universities, compare costs, and pick up your shortlist across devices." />
+<meta property="og:url" content="https://masari.website/login.html" />
+<meta property="og:image" content="https://masari.website/images/masari-mark.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Log in to Masari" />
+<meta name="twitter:description" content="Log in or create a free Masari account to save universities, compare costs, and pick up your shortlist across devices." />
+<meta name="twitter:image" content="https://masari.website/images/masari-mark.png" />
 <link rel="icon" type="image/png" href="images/masari-mark.png" />
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
 <link href="fonts/ibmplexmono.css" rel="stylesheet">
@@ -69,6 +79,25 @@
         </div>
       </div>
 
+      <div id="forgotPasswordArea" style="display:none">
+        <h2 style="font-size:24px;font-weight:700;letter-spacing:-0.02em;margin:0">Reset your password</h2>
+        <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:var(--ink-soft)">Enter your account email and we'll send you a link to set a new password.</p>
+
+        <form class="auth-fields" id="forgotPasswordForm" style="margin-top:24px">
+          <div class="auth-error" id="forgotPasswordError"></div>
+          <div class="auth-info" id="forgotPasswordSuccess">If an account exists for that email, a reset link is on its way — check your inbox.</div>
+          <div class="auth-field">
+            <input id="forgotPasswordEmail" type="email" placeholder=" " autocomplete="email" />
+            <label for="forgotPasswordEmail">Email</label>
+          </div>
+          <button class="auth-submit" id="forgotPasswordSubmit" type="submit">Send reset link</button>
+        </form>
+
+        <div style="margin-top:20px">
+          <button type="button" id="forgotPasswordBack" style="background:none;border:0;padding:0;font-size:13.5px;color:var(--ink-muted);cursor:pointer">Back to log in</button>
+        </div>
+      </div>
+
       <div id="loginFormArea">
         <div class="auth-toggle">
           <button class="auth-toggle-btn" id="tabLogin" type="button">Log in</button>
@@ -116,7 +145,7 @@
         <button class="btn-outline" id="authDemoFill" type="button" style="height:38px;padding:0 14px;font-size:12.5px">Use a demo account</button>
       </div>
 
-      <p class="auth-fineprint" id="authFinePrint">Trouble logging in? Reset your password.</p>
+      <p class="auth-fineprint" id="authFinePrint"></p>
       </form>
       </div>
     </div>
@@ -173,7 +202,8 @@ const el = {};
  'authDemoBox', 'authFinePrint', 'authForm', 'authError', 'authEmail', 'authPassword',
  'authConfirmPassword', 'authName', 'authPwToggle', 'authDemoFill', 'authGoogleBtn',
  'alreadySignedIn', 'alreadySignedInEmail', 'alreadySignedInContinue', 'alreadySignedInLogout', 'loginFormArea',
- 'twoFactorArea', 'twoFactorEmail', 'twoFactorForm', 'twoFactorError', 'twoFactorCode', 'twoFactorSubmit', 'twoFactorBack', 'twoFactorResend']
+ 'twoFactorArea', 'twoFactorEmail', 'twoFactorForm', 'twoFactorError', 'twoFactorCode', 'twoFactorSubmit', 'twoFactorBack', 'twoFactorResend',
+ 'forgotPasswordArea', 'forgotPasswordForm', 'forgotPasswordError', 'forgotPasswordSuccess', 'forgotPasswordEmail', 'forgotPasswordSubmit', 'forgotPasswordBack']
   .forEach((id) => { el[id] = document.getElementById(id); });
 
 // Floating labels: the label sits centered in the field at rest and
@@ -215,9 +245,9 @@ function applyMode() {
   el.authNameField.style.display = isSignup ? '' : 'none';
   el.authConfirmField.style.display = isSignup ? '' : 'none';
   el.authSubmit.textContent = isSignup ? 'Create account' : 'Log in';
-  el.authFinePrint.textContent = isSignup
+  el.authFinePrint.innerHTML = isSignup
     ? 'We use your details to run your searches. Nothing is sold to recruiters.'
-    : 'Trouble logging in? Reset your password.';
+    : 'Trouble logging in? <button type="button" id="authForgotLink" class="auth-fineprint-link">Reset your password</button>.';
   clearError();
 }
 el.tabLogin.addEventListener('click', () => { mode = 'login'; applyMode(); });
@@ -377,6 +407,60 @@ el.twoFactorBack.addEventListener('click', () => {
   pendingAuthToken = null;
   el.twoFactorArea.style.display = 'none';
   el.loginFormArea.style.display = '';
+});
+
+// authFinePrint's content is rewritten by applyMode() (it changes text
+// depending on login/signup mode), so the "Reset your password" button
+// inside it doesn't exist yet when this script first runs — listen on
+// the stable parent instead of the button itself.
+el.authFinePrint.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'authForgotLink') showForgotPassword();
+});
+
+function showForgotPassword() {
+  clearError();
+  el.loginFormArea.style.display = 'none';
+  el.forgotPasswordArea.style.display = '';
+  el.forgotPasswordError.classList.remove('visible');
+  el.forgotPasswordSuccess.classList.remove('visible');
+  el.forgotPasswordEmail.value = el.authEmail.value || '';
+  el.forgotPasswordEmail.closest('.auth-field').classList.toggle('is-active', el.forgotPasswordEmail.value !== '');
+  el.forgotPasswordEmail.focus();
+}
+
+el.forgotPasswordBack.addEventListener('click', () => {
+  el.forgotPasswordArea.style.display = 'none';
+  el.loginFormArea.style.display = '';
+});
+
+el.forgotPasswordForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = el.forgotPasswordEmail.value.trim();
+  el.forgotPasswordError.classList.remove('visible');
+  el.forgotPasswordSuccess.classList.remove('visible');
+  if (!email) {
+    el.forgotPasswordError.textContent = 'Enter your email.';
+    el.forgotPasswordError.classList.add('visible');
+    return;
+  }
+  el.forgotPasswordSubmit.disabled = true;
+  el.forgotPasswordSubmit.textContent = 'Sending…';
+  try {
+    await fetch(BACKEND_URL + '/api/auth/forgot-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    // The server always responds the same way regardless of whether the
+    // email is registered (so this can't be used to enumerate accounts),
+    // so the client shows the same success message either way too.
+    el.forgotPasswordSuccess.classList.add('visible');
+  } catch {
+    el.forgotPasswordError.textContent = 'Could not reach the Masari server.';
+    el.forgotPasswordError.classList.add('visible');
+  } finally {
+    el.forgotPasswordSubmit.disabled = false;
+    el.forgotPasswordSubmit.textContent = 'Send reset link';
+  }
 });
 
 async function completeAuth(fetchPromise) {

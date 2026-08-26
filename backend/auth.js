@@ -34,7 +34,7 @@ function toPublicUser(row) {
 }
 
 function issueToken(user) {
-  return jwt.sign({ sub: user.id, email: user.email }, SECRET, { expiresIn: TOKEN_TTL });
+  return jwt.sign({ sub: user.id, email: user.email }, SECRET, { expiresIn: TOKEN_TTL, algorithm: 'HS256' });
 }
 
 // A short-lived, single-purpose token issued right after credentials
@@ -45,11 +45,16 @@ function issueToken(user) {
 // attempt stays live.
 const PENDING_TTL = '10m';
 function issuePendingToken(user) {
-  return jwt.sign({ sub: user.id, email: user.email, purpose: 'login-2fa' }, SECRET, { expiresIn: PENDING_TTL });
+  return jwt.sign({ sub: user.id, email: user.email, purpose: 'login-2fa' }, SECRET, { expiresIn: PENDING_TTL, algorithm: 'HS256' });
 }
 function verifyPendingToken(token) {
   try {
-    const payload = jwt.verify(token, SECRET);
+    // Pinning algorithms here (rather than trusting whatever alg the
+    // token's own header claims) is what actually stops an alg-confusion
+    // attack — jsonwebtoken won't accept "none", but leaving this
+    // unrestricted still means a future key type added elsewhere could
+    // be misused to forge a token against this same call.
+    const payload = jwt.verify(token, SECRET, { algorithms: ['HS256'] });
     return payload.purpose === 'login-2fa' ? payload : null;
   } catch {
     return null;
@@ -116,9 +121,16 @@ async function loginWithGoogle(db, accessToken) {
   return { ok: true, user: toPublicUser(user), token: issueToken(user) };
 }
 
+function setPassword(db, userId, newPassword) {
+  if (!newPassword || newPassword.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+  const passwordHash = bcrypt.hashSync(newPassword, 10);
+  db.prepare('UPDATE users SET passwordHash = ? WHERE id = ?').run(passwordHash, userId);
+  return { ok: true };
+}
+
 function verifyToken(token) {
   try {
-    return jwt.verify(token, SECRET);
+    return jwt.verify(token, SECRET, { algorithms: ['HS256'] });
   } catch {
     return null;
   }
@@ -137,4 +149,4 @@ function requireAuth(db) {
   };
 }
 
-module.exports = { ensureUsersTable, signup, login, loginWithGoogle, verifyToken, requireAuth, toPublicUser, issueToken, issuePendingToken, verifyPendingToken };
+module.exports = { ensureUsersTable, signup, login, loginWithGoogle, verifyToken, requireAuth, toPublicUser, issueToken, issuePendingToken, verifyPendingToken, setPassword };

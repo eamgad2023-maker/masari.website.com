@@ -109,7 +109,13 @@ async function lookupImage(universityName) {
 
 async function getUniversityImage(universityName) {
   const cache = loadCache();
-  const cached = cache[universityName];
+  // universityName ultimately comes from an unauthenticated query param
+  // (/api/university-image?name=...) — a plain object used as a cache
+  // keyed directly by that string is a textbook prototype-pollution shape
+  // (name="__proto__"/"constructor" reads or writes through the object's
+  // own prototype instead of a real cache entry). hasOwnProperty forces
+  // every lookup through the object's own keys only.
+  const cached = Object.prototype.hasOwnProperty.call(cache, universityName) ? cache[universityName] : undefined;
   if (cached) {
     const stale = !cached.found && (Date.now() - new Date(cached.checkedAt).getTime()) > NEGATIVE_TTL_MS;
     if (!stale) return cached;
@@ -122,7 +128,10 @@ async function getUniversityImage(universityName) {
     // just report nothing for this request and let the next one retry.
     return { found: false, error: err.message };
   }
-  cache[universityName] = result;
+  // Same prototype-pollution guard as the read above — Object.defineProperty
+  // always creates/sets an own property, unlike `cache[universityName] =`
+  // which would reassign the object's prototype for a key like "__proto__".
+  Object.defineProperty(cache, universityName, { value: result, enumerable: true, configurable: true, writable: true });
   saveCache(cache);
   return result;
 }

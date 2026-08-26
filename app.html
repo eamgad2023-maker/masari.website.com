@@ -1924,7 +1924,7 @@ const UNI_CARD_PHOTO_FALLBACK = '<div class="uni-card-photo-fallback"><svg width
 
 function uniCardPhotoFallback(universityName) {
   return '<div class="uni-card-photo-fallback"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' +
-    '<div class="uni-card-photo-fallback-label">campus photo — ' + universityName.replace(/</g, '&lt;') + '<br>or <span class="uni-card-photo-fallback-browse">browse files</span></div></div>';
+    '<div class="uni-card-photo-fallback-label">campus photo — ' + escapeHtml(universityName) + '<br>or <span class="uni-card-photo-fallback-browse">browse files</span></div></div>';
 }
 // Reused by every context that calls loadPhotoInto (uni-cards, compare
 // logos, saved rows, dashboard tiles) — always falls back to the small
@@ -1998,7 +1998,7 @@ function renderResultsGrid(params) {
       '</div>' +
       '<div class="uni-card-body">' +
         '<div class="uni-card-heading-row">' +
-          '<div class="uni-card-name">' + m.university + '</div>' +
+          '<div class="uni-card-name">' + escapeHtml(m.university) + '</div>' +
           matchBit +
         '</div>' +
         '<div class="uni-card-divider"></div>' +
@@ -2151,27 +2151,27 @@ function renderDetails(r) {
     '<div class="card" style="padding:18px">' +
       '<div class="section-label" style="margin-bottom:12px">Requirements</div>' +
       row('Approx. min grade', r.minGradePercent + '%') +
-      row('Language', r.language.value) +
-      row('Deadline', r.deadline.daysRemaining != null ? r.deadline.daysRemaining + ' days left' : r.deadline.note) +
+      row('Language', escapeHtml(r.language.value)) +
+      row('Deadline', r.deadline.daysRemaining != null ? r.deadline.daysRemaining + ' days left' : escapeHtml(r.deadline.note)) +
       row('Duration', r.durationYears + ' years') +
-      (r.admission && r.admission.note ? '<p style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:10px 0 0">' + r.admission.note + '</p>' : '') +
+      (r.admission && r.admission.note ? '<p style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:10px 0 0">' + escapeHtml(r.admission.note) + '</p>' : '') +
       documentsListHtml(r.checklist) +
     '</div>' +
     '<div class="card" style="padding:18px">' +
       '<div class="section-label" style="margin-bottom:12px">Visa &amp; Work Rights</div>' +
-      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0 0 10px">' + r.visa.note + '</p>' +
-      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0"><b>Post-study:</b> ' + r.workRights.value + ' — ' + r.workRights.note + '</p>' +
+      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0 0 10px">' + escapeHtml(r.visa.note) + '</p>' +
+      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0"><b>Post-study:</b> ' + escapeHtml(r.workRights.value) + ' — ' + escapeHtml(r.workRights.note) + '</p>' +
     '</div>' +
     '<div class="card" style="padding:18px">' +
       '<div class="section-label" style="margin-bottom:12px">Scholarships</div>' +
-      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0">' + r.scholarship.value + ' — ' + r.scholarship.note + '</p>' +
-      (r.scholarship.eligibilityNote ? '<p style="font-size:12.5px;color:var(--ink-muted);font-style:italic;margin:8px 0 0">' + r.scholarship.eligibilityNote + '</p>' : '') +
+      '<p style="font-size:13.5px;color:var(--ink-soft);line-height:1.5;margin:0">' + escapeHtml(r.scholarship.value) + ' — ' + escapeHtml(r.scholarship.note) + '</p>' +
+      (r.scholarship.eligibilityNote ? '<p style="font-size:12.5px;color:var(--ink-muted);font-style:italic;margin:8px 0 0">' + escapeHtml(r.scholarship.eligibilityNote) + '</p>' : '') +
     '</div>';
 
-  el.detWhy.innerHTML = r.whyMatched.map((w) => '<div style="display:flex;gap:8px;font-size:13.5px;color:var(--ink-soft);padding:5px 0"><span style="color:var(--good)">✓</span>' + w.detail + '</div>').join('');
+  el.detWhy.innerHTML = r.whyMatched.map((w) => '<div style="display:flex;gap:8px;font-size:13.5px;color:var(--ink-soft);padding:5px 0"><span style="color:var(--good)">✓</span>' + escapeHtml(w.detail) + '</div>').join('');
   el.detConsider.innerHTML =
-    r.considerations.flags.map((t) => '<div style="display:flex;gap:8px;font-size:13.5px;color:var(--ink-soft);padding:5px 0"><span style="color:oklch(55% 0.18 25)">⚠</span>' + t + '</div>').join('') +
-    r.considerations.general.map((t) => '<div style="display:flex;gap:8px;font-size:13px;color:var(--ink-muted);padding:5px 0"><span>•</span>' + t + '</div>').join('');
+    r.considerations.flags.map((t) => '<div style="display:flex;gap:8px;font-size:13.5px;color:var(--ink-soft);padding:5px 0"><span style="color:oklch(55% 0.18 25)">⚠</span>' + escapeHtml(t) + '</div>').join('') +
+    r.considerations.general.map((t) => '<div style="display:flex;gap:8px;font-size:13px;color:var(--ink-muted);padding:5px 0"><span>•</span>' + escapeHtml(t) + '</div>').join('');
 
   el.detStickySave.textContent = el.detSaveBtn.textContent;
   el.detStickySave.className = el.detSaveBtn.className.replace('det-primary-action', '').trim();
@@ -2187,7 +2187,7 @@ function documentsListHtml(checklist) {
   if (!checklist || !checklist.length) return '';
   return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft)">' +
     '<div style="font-size:11px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Documents needed</div>' +
-    checklist.map((item) => '<div style="display:flex;gap:7px;font-size:12.5px;color:var(--ink-soft);padding:2px 0"><span style="color:var(--ink-faint)">•</span>' + item + '</div>').join('') +
+    checklist.map((item) => '<div style="display:flex;gap:7px;font-size:12.5px;color:var(--ink-soft);padding:2px 0"><span style="color:var(--ink-faint)">•</span>' + escapeHtml(item) + '</div>').join('') +
   '</div>';
 }
 
@@ -2226,19 +2226,19 @@ function renderDetailsAccordion(r) {
   const whyBody = matchFactorsBody(r.matchScore);
   const requirementsBody =
     row('Approx. min grade', r.minGradePercent + '%') +
-    row('English requirement', r.language.value) +
-    (r.admission && r.admission.note ? '<p style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:8px 0 0">' + r.admission.note + '</p>' : '') +
+    row('English requirement', escapeHtml(r.language.value)) +
+    (r.admission && r.admission.note ? '<p style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:8px 0 0">' + escapeHtml(r.admission.note) + '</p>' : '') +
     documentsListHtml(r.checklist);
   const deadlinesBody =
-    row('Application deadline', r.deadline.daysRemaining != null ? r.deadline.daysRemaining + ' days left' : r.deadline.note) +
+    row('Application deadline', r.deadline.daysRemaining != null ? r.deadline.daysRemaining + ' days left' : escapeHtml(r.deadline.note)) +
     row('Duration', r.durationYears + ' years');
   const visaBody =
     row('Visa cost', fmtAED(r.visa.valueAED), confidenceTag(r.visa)) +
-    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:8px 0 10px">' + r.visa.note + '</p>' +
-    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0"><b>Post-study work:</b> ' + r.workRights.value + ' — ' + r.workRights.note + '</p>';
+    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:8px 0 10px">' + escapeHtml(r.visa.note) + '</p>' +
+    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0"><b>Post-study work:</b> ' + escapeHtml(r.workRights.value) + ' — ' + escapeHtml(r.workRights.note) + '</p>';
   const scholarshipsBody =
-    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0">' + r.scholarship.value + ' — ' + r.scholarship.note + '</p>' +
-    (r.scholarship.eligibilityNote ? '<p style="font-size:12.5px;color:var(--ink-muted);font-style:italic;margin:8px 0 0">' + r.scholarship.eligibilityNote + '</p>' : '');
+    '<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0">' + escapeHtml(r.scholarship.value) + ' — ' + escapeHtml(r.scholarship.note) + '</p>' +
+    (r.scholarship.eligibilityNote ? '<p style="font-size:12.5px;color:var(--ink-muted);font-style:italic;margin:8px 0 0">' + escapeHtml(r.scholarship.eligibilityNote) + '</p>' : '');
 
   el.detAccordion.innerHTML =
     accordionSection('why', 'Why this matched', whyBody, true) +
@@ -2341,9 +2341,9 @@ async function renderCompare() {
     ['Est. Living Cost', (x) => fmtAED(x.cost.livingAEDAnnual) + ' / mo'],
     ['First-Year Cost', (x) => fmtAED(x.cost.firstYearAED)],
     ['Total Degree Cost', (x) => fmtAED(x.cost.totalDegreeAED)],
-    ['Scholarship', (x) => x.scholarship ? x.scholarship.value : '—'],
-    ['Work Rights', (x) => x.workRights.value],
-    ['Next Deadline', (x) => x.deadline.daysRemaining != null ? x.deadline.daysRemaining + ' days left' : x.deadline.note]
+    ['Scholarship', (x) => x.scholarship ? escapeHtml(x.scholarship.value) : '—'],
+    ['Work Rights', (x) => escapeHtml(x.workRights.value)],
+    ['Next Deadline', (x) => x.deadline.daysRemaining != null ? x.deadline.daysRemaining + ' days left' : escapeHtml(x.deadline.note)]
   ];
   const cols = valid.length + 1; // +1 for the trailing "Add University" slot
   const gridStyle = 'display:grid;grid-template-columns:170px repeat(' + cols + ',1fr);align-items:center;gap:24px;';
@@ -2352,8 +2352,8 @@ async function renderCompare() {
     html += '<div style="position:relative">' +
       '<button data-remove="' + id + '" aria-label="Remove" style="position:absolute;top:0;right:0;cursor:pointer;color:var(--ink-faint);font-size:16px;background:none;border:0;line-height:1">×</button>' +
       '<div class="compare-logo" id="compareLogo-' + id.replace(/[^a-z0-9]/gi, '') + '">' + UNI_CARD_PHOTO_FALLBACK + '</div>' +
-      '<div style="font-size:24px;font-weight:600;line-height:1.25;margin-top:8px">' + r.university + '</div>' +
-      '<div style="font-size:14px;color:var(--ink-muted);margin-top:4px">' + r.city + ', ' + r.country + '</div>' +
+      '<div style="font-size:24px;font-weight:600;line-height:1.25;margin-top:8px">' + escapeHtml(r.university) + '</div>' +
+      '<div style="font-size:14px;color:var(--ink-muted);margin-top:4px">' + escapeHtml(r.city) + ', ' + escapeHtml(r.country) + '</div>' +
     '</div>';
   });
   html += '<button id="compareAddSlot" type="button" style="height:100%;min-height:120px;display:flex;align-items:center;justify-content:center;border:2px dashed var(--border);border-radius:12px;background:none;cursor:pointer;color:var(--ink-muted);transition:border-color 160ms ease,color 160ms ease">' +
@@ -2382,7 +2382,7 @@ async function renderCompare() {
     trackHtml += '<div class="card compare-card">' +
       (id === bestId ? '<div style="display:inline-block;font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);padding:3px 8px;border-radius:999px;margin-bottom:8px;width:fit-content">Best match</div>' : '') +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:8px">' +
-        '<div><div style="font-size:15.5px;font-weight:700">' + r.university + '</div><div style="font-size:12px;color:var(--ink-muted)">' + r.city + '</div></div>' +
+        '<div><div style="font-size:15.5px;font-weight:700">' + escapeHtml(r.university) + '</div><div style="font-size:12px;color:var(--ink-muted)">' + escapeHtml(r.city) + '</div></div>' +
         '<button data-remove-m="' + id + '" style="cursor:pointer;color:var(--ink-muted);font-size:16px;background:none;border:0">×</button>' +
       '</div>' +
       metrics.map(([label, get]) => '<div class="compare-metric-row"><span style="color:var(--ink-muted)">' + label + '</span><b style="' + (id === bestId ? 'color:var(--primary-text)' : '') + '">' + get(r) + '</b></div>').join('') +
@@ -2436,9 +2436,9 @@ function renderSaved() {
       '</div>' +
       '<div class="saved-row-info">' +
         '<div class="saved-row-eyebrow">' + s.subject + '</div>' +
-        '<div class="saved-row-name">' + s.university + '</div>' +
+        '<div class="saved-row-name">' + escapeHtml(s.university) + '</div>' +
         '<div class="saved-row-meta">' +
-          '<span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' + s.city + ', ' + s.country + '</span>' +
+          '<span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' + escapeHtml(s.city) + ', ' + escapeHtml(s.country) + '</span>' +
           (s.matchScore.percent != null ? '<span style="color:var(--primary)"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.9-6.1-3.5-6.1 3.5 1.4-6.9L2.2 9.1l6.9-.8Z"/></svg>' + s.matchScore.percent + '% Match</span>' : '') +
           '<span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>' + fmtAED(s.cost.firstYearAED) + ' / yr</span>' +
         '</div>' +
@@ -2666,7 +2666,7 @@ function renderDashboardPick(list) {
   }
   const top3 = dashSortList(list).slice(0, 3);
   el.dashPickRows.innerHTML = top3.map((s) =>
-    '<div class="dash-pick-row" data-id="' + s.id + '">' + s.university + '</div>'
+    '<div class="dash-pick-row" data-id="' + s.id + '">' + escapeHtml(s.university) + '</div>'
   ).join('');
   el.dashPickRows.querySelectorAll('.dash-pick-row').forEach((row) => {
     row.addEventListener('click', () => {
@@ -2692,7 +2692,7 @@ function renderDashboardPortfolio(list) {
     '<div class="dash-pf-tile mo-card-hover">' +
       '<div class="dash-pf-photo" id="dashPfPhoto' + i + '">' + UNI_CARD_PHOTO_FALLBACK + '</div>' +
       '<div class="dash-pf-info">' +
-        '<div class="dash-pf-name">' + s.university + '</div>' +
+        '<div class="dash-pf-name">' + escapeHtml(s.university) + '</div>' +
         '<div class="dash-pf-meta">' + s.subject + ' · ' + fmtAED(s.cost.firstYearAED) + '/yr</div>' +
       '</div>' +
     '</div>'

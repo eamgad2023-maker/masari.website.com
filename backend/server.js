@@ -20,9 +20,10 @@ const { researchUniversity, researchUniversityOpenQuery } = require('./research'
 const { getUniversityImage } = require('./images');
 const { runAdvisorTurn } = require('./advisor');
 const { seedDatabase } = require('./seed');
-const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth, issueToken, issuePendingToken, verifyPendingToken, toPublicUser } = require('./auth');
+const { ensureUsersTable, signup, login, loginWithGoogle, requireAuth, issueToken, issuePendingToken, verifyPendingToken, toPublicUser, setPassword } = require('./auth');
 const { ensureLoginCodesTable, createLoginCode, checkLoginCode } = require('./twofactor');
-const { sendLoginCodeEmail } = require('./email');
+const { ensurePasswordResetTable, createPasswordResetToken, consumePasswordResetToken } = require('./passwordreset');
+const { sendLoginCodeEmail, sendPasswordResetEmail } = require('./email');
 
 // DB_PATH override lets tests point at an isolated, throwaway database
 // instead of the real studypath.db — see test/api-smoke.test.js.
@@ -47,6 +48,7 @@ ensureSeeded();
 // seedDatabase()'s drop-and-recreate, so accounts survive a reseed.
 ensureUsersTable(db);
 ensureLoginCodesTable(db);
+ensurePasswordResetTable(db);
 
 // One JSON blob per account: profile, shortlist, compare list, saved
 // searches, currency preference, and planner checklist progress — the
@@ -72,9 +74,78 @@ const REPORTS_PATH = path.join(__dirname, 'data', 'reports.json');
 // elsewhere. Not tied to a specific source — a flat rule-of-thumb.
 const OTHER_COSTS_AED = 2500;
 
+// The frontend origin used to build links that get emailed out (password
+// reset). Defaults to the local dev server (see .claude/launch.json) so
+// those links still work when testing locally without FRONTEND_URL set.
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5877';
+
 const app = express();
-app.use(cors());
+
+// Render (and any other reverse-proxy host) terminates TLS in front of
+// this process and forwards the real client IP via X-Forwarded-For —
+// without trust proxy, req.ip would resolve to the proxy's own address
+// for every request, making the rate limiter below share one bucket
+// across all visitors instead of limiting per-visitor.
+app.set('trust proxy', 1);
+
+// Only the real deployed origins (plus local dev) may call this API from
+// a browser. A wide-open cors() was fine while nothing was actually
+// deployed, but with a real domain live there's no reason any other site
+// should be able to make authenticated requests against it.
+const ALLOWED_ORIGINS = new Set([
+  'https://masari.website',
+  'https://www.masari.website',
+  'http://localhost:5877',
+  'http://127.0.0.1:5877'
+]);
+app.use(cors({
+  origin(origin, callback) {
+    // No Origin header means a non-browser caller (curl, server-to-server,
+    // same-origin) — not something CORS applies to anyway.
+    if (!origin || ALLOWED_ORIGINS.has(origin)) return callback(null, true);
+    callback(new Error('Not allowed by CORS'));
+  }
+}));
 app.use(express.json());
+
+// Minimal in-memory rate limiter for auth-sensitive routes, keyed by
+// client IP over a fixed window. Deliberately not a distributed store —
+// this runs as a single free-tier instance, and resetting on redeploy is
+// an acceptable trade-off for what this is actually guarding against
+// (credential stuffing and 2FA-code brute-forcing, not sophisticated
+// distributed abuse).
+const rateLimitBuckets = new Map();
+function rateLimit({ windowMs, max }) {
+  return (req, res, next) => {
+    const key = req.ip;
+    const now = Date.now();
+    let bucket = rateLimitBuckets.get(key);
+    if (!bucket || now - bucket.start > windowMs) {
+      bucket = { start: now, count: 0 };
+      rateLimitBuckets.set(key, bucket);
+    }
+    bucket.count++;
+    if (bucket.count > max) {
+      return res.status(429).json({ error: 'Too many attempts — please wait a bit and try again.' });
+    }
+    next();
+  };
+}
+// Periodic sweep so the bucket map doesn't grow unbounded on a
+// long-running process.
+setInterval(() => {
+  const cutoff = Date.now() - 60 * 60 * 1000;
+  for (const [key, bucket] of rateLimitBuckets) if (bucket.start < cutoff) rateLimitBuckets.delete(key);
+}, 15 * 60 * 1000).unref();
+
+const authRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20 }); // signup/login/google
+const codeRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10 }); // 2FA + password-reset requests
+// /api/search can trigger a live, billed AI research call (Anthropic) for
+// any subject+country combo not already cached, and /api/advisor calls a
+// billed Gemini API on every turn — both are otherwise unauthenticated,
+// so without a limit here a scripted burst of unique queries is a direct
+// way to run up the API bill, not just a nuisance-level abuse vector.
+const researchRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
 
 // Every successful signup/login (any method) lands here instead of
 // getting a real session directly — a 6-digit code is emailed to the
@@ -92,25 +163,25 @@ async function startTwoFactor(res, user) {
   res.json({ pendingToken: issuePendingToken(user), email: user.email, emailSent: emailResult.ok });
 }
 
-app.post('/api/auth/signup', async (req, res) => {
+app.post('/api/auth/signup', authRateLimit, async (req, res) => {
   const result = signup(db, req.body || {});
   if (!result.ok) return res.status(400).json({ error: result.error });
   await startTwoFactor(res, result.user);
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authRateLimit, async (req, res) => {
   const result = login(db, req.body || {});
   if (!result.ok) return res.status(401).json({ error: result.error });
   await startTwoFactor(res, result.user);
 });
 
-app.post('/api/auth/google', async (req, res) => {
+app.post('/api/auth/google', authRateLimit, async (req, res) => {
   const result = await loginWithGoogle(db, (req.body || {}).accessToken);
   if (!result.ok) return res.status(401).json({ error: result.error });
   await startTwoFactor(res, result.user);
 });
 
-app.post('/api/auth/verify-code', (req, res) => {
+app.post('/api/auth/verify-code', codeRateLimit, (req, res) => {
   const { pendingToken, code } = req.body || {};
   const payload = verifyPendingToken(pendingToken);
   if (!payload) return res.status(401).json({ error: 'Verification session expired — start over.' });
@@ -121,7 +192,7 @@ app.post('/api/auth/verify-code', (req, res) => {
   res.json({ user: toPublicUser(user), token: issueToken(user) });
 });
 
-app.post('/api/auth/resend-code', async (req, res) => {
+app.post('/api/auth/resend-code', codeRateLimit, async (req, res) => {
   const { pendingToken } = req.body || {};
   const payload = verifyPendingToken(pendingToken);
   if (!payload) return res.status(401).json({ error: 'Verification session expired — start over.' });
@@ -130,6 +201,35 @@ app.post('/api/auth/resend-code', async (req, res) => {
   const code = createLoginCode(db, user.id);
   const emailResult = await sendLoginCodeEmail(user.email, code);
   res.json({ ok: true, emailSent: emailResult.ok });
+});
+
+// Always responds the same way regardless of whether the email belongs
+// to an account — otherwise this endpoint could be used to check which
+// emails are registered. Google-only accounts (no passwordHash) don't
+// get a reset link since there's no password to reset.
+app.post('/api/auth/forgot-password', codeRateLimit, async (req, res) => {
+  const email = ((req.body || {}).email || '').trim().toLowerCase();
+  const user = email && db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (user && user.passwordHash) {
+    const token = createPasswordResetToken(db, user.id);
+    // A hash fragment, not a query string — some static hosts (including
+    // the local dev server) redirect "reset-password.html" -> "reset-password"
+    // for clean URLs, and that redirect can drop a query string. A hash is
+    // never sent to the server, so it survives that redirect intact.
+    const resetUrl = `${FRONTEND_URL}/reset-password.html#token=${token}`;
+    await sendPasswordResetEmail(user.email, resetUrl);
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/auth/reset-password', codeRateLimit, (req, res) => {
+  const { token, password } = req.body || {};
+  if (!token) return res.status(400).json({ error: 'Missing reset token.' });
+  const check = consumePasswordResetToken(db, token);
+  if (!check.ok) return res.status(400).json({ error: check.error });
+  const result = setPassword(db, check.userId, password);
+  if (!result.ok) return res.status(400).json({ error: result.error });
+  res.json({ ok: true });
 });
 
 app.get('/api/auth/me', requireAuth(db), (req, res) => {
@@ -727,7 +827,7 @@ function findBestRow(subject, countryCode, countryCodes, budgetAED, preferences)
   return { row: findRowStmt.get(FALLBACK_SUBJECT, FALLBACK_COUNTRY_CODE), usedFallback: true };
 }
 
-app.get('/api/search', async (req, res) => {
+app.get('/api/search', researchRateLimit, async (req, res) => {
   const q = (req.query.q || '').toString();
   const keywords = loadAliasMaps();
   const parsedQuery = parseQuery(q, keywords);
@@ -919,20 +1019,28 @@ function saveReports(list) {
 // call to Wikipedia — the frontend requests it after the rest of a
 // university's real data has already rendered, and shows nothing rather
 // than blocking on it.
-app.get('/api/university-image', async (req, res) => {
-  const name = (req.query.name || '').toString();
+app.get('/api/university-image', researchRateLimit, async (req, res) => {
+  const name = (req.query.name || '').toString().slice(0, 200);
   if (!name) return res.status(400).json({ error: 'name is required' });
   const image = await getUniversityImage(name);
   res.json({ image });
 });
 
-app.post('/api/report', (req, res) => {
+// Unauthenticated by design (see comment above loadReports), but still
+// rate-limited and length-capped — otherwise it's an open, unbounded
+// disk-fill vector (reports.json only ever grows, never gets pruned).
+app.post('/api/report', codeRateLimit, (req, res) => {
   const { university, field, comment } = req.body || {};
   if (!university || !comment) {
     return res.status(400).json({ error: 'university and comment are required' });
   }
   const reports = loadReports();
-  reports.push({ university: String(university), field: field ? String(field) : null, comment: String(comment), at: new Date().toISOString() });
+  reports.push({
+    university: String(university).slice(0, 200),
+    field: field ? String(field).slice(0, 200) : null,
+    comment: String(comment).slice(0, 2000),
+    at: new Date().toISOString()
+  });
   saveReports(reports);
   res.json({ ok: true, totalReports: reports.length });
 });
@@ -957,10 +1065,21 @@ function getDatasetStats() {
   };
 }
 
-app.post('/api/advisor', async (req, res) => {
+app.post('/api/advisor', researchRateLimit, async (req, res) => {
   const { messages, profile, shortlist } = req.body || {};
   const result = await runAdvisorTurn(messages, profile, shortlist, { queryUniversities, getUniversityDetail, getDatasetStats });
   res.json(result);
+});
+
+// Without this, a blocked CORS request falls through to Express's
+// default error handler, which dumps a full stack trace (including local
+// file paths) as the response body — harmless in dev, but worth not
+// exposing to whatever blocked origin triggered it.
+app.use((err, req, res, next) => {
+  if (err && err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed.' });
+  }
+  next(err);
 });
 
 // Exposed so tests can close the underlying SQLite handle before

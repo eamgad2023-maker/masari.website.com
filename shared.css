@@ -460,6 +460,7 @@ button { cursor: pointer; }
 .auth-submit:hover { background: var(--primary-hover); }
 .auth-submit:disabled { opacity: .6; cursor: default; }
 .auth-fineprint { font-size: 12.5px; line-height: 1.6; color: var(--outline); text-align: center; }
+.auth-fineprint-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; text-decoration: underline; }
 .auth-error { border: 1px solid var(--coral-border); background: var(--coral-bg); border-radius: var(--radius-control); padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--coral-ink-deep); display: none; }
 .auth-error.visible { display: block; }
 .auth-info { border: 1px solid var(--verified-border); background: var(--verified-bg); border-radius: var(--radius-control); padding: 13px 15px; font-size: 13.5px; line-height: 1.5; color: var(--verified-text); display: none; }

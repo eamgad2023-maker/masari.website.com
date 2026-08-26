@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /app.html
+Disallow: /reset-password.html
 
 Sitemap: https://masari.website/sitemap.xml

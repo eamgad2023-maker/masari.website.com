@@ -34,8 +34,8 @@ function isStale(researchedAt) {
 }
 
 async function main() {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error('ANTHROPIC_API_KEY is not set in backend/.env — nothing to do.');
+  if (!process.env.GROQ_API_KEY) {
+    console.error('GROQ_API_KEY is not set in backend/.env — nothing to do.');
     process.exit(1);
   }
 

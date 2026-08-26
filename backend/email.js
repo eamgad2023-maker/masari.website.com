@@ -38,4 +38,34 @@ async function sendLoginCodeEmail(to, code) {
   }
 }
 
-module.exports = { sendLoginCodeEmail };
+async function sendPasswordResetEmail(to, resetUrl) {
+  if (!RESEND_API_KEY) {
+    console.warn(`RESEND_API_KEY not set — password reset email not sent. Link for ${to}: ${resetUrl}`);
+    return { ok: false, error: 'Email sending is not configured on the server yet.' };
+  }
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: RESEND_FROM,
+        to,
+        subject: 'Reset your Masari password',
+        text: `Someone requested a password reset for your Masari account. Reset it here: ${resetUrl}\nThis link expires in 30 minutes. If you didn't request this, you can ignore this email.`,
+        html: '<p>Someone requested a password reset for your Masari account.</p>' +
+          '<p><a href="' + resetUrl + '">Reset your password</a></p>' +
+          '<p>This link expires in 30 minutes. If you didn\'t request this, you can ignore this email.</p>'
+      })
+    });
+    if (!res.ok) {
+      console.error('Resend API error', res.status, await res.text().catch(() => ''));
+      return { ok: false, error: 'Could not send the reset email.' };
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error('Resend request failed', e);
+    return { ok: false, error: 'Could not reach the email service.' };
+  }
+}
+
+module.exports = { sendLoginCodeEmail, sendPasswordResetEmail };

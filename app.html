@@ -114,7 +114,14 @@
   .uni-card-photo-fallback-label { font-size: 13.5px; color: var(--ink-muted); line-height: 1.4; }
   .uni-card-photo-fallback-browse { color: var(--primary); text-decoration: underline; }
   .uni-card-photo-credit { position: absolute; bottom: 0; right: 0; font-size: 9.5px; color: rgba(255,255,255,.7); font-family: 'IBM Plex Mono', monospace; padding: 4px 8px; }
-  .uni-card-body { display: flex; flex-direction: column; gap: 0; flex: 1; }
+  /* justify-content: space-between (not the default flex-start) is what
+     keeps the price/CTA row aligned across a row of cards — grid stretch
+     equalizes each .uni-card's outer height to the tallest card in the
+     row (e.g. one with a long, wrapping university name), and without
+     this the extra space just sits below the price row instead of
+     pushing it down to match, so cards with a short name show their
+     price/CTA noticeably higher than a card with a long, wrapped name. */
+  .uni-card-body { display: flex; flex-direction: column; gap: 0; flex: 1; justify-content: space-between; }
   .uni-card-heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .uni-card-name { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; font-family: 'Plus Jakarta Sans', sans-serif; }
   .uni-card-match { font-size: 14px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; }

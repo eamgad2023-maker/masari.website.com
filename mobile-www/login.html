@@ -3,178 +3,112 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Create an account — StudyPath</title>
+<title>Log in to Masari</title>
 <link href="fonts/plusjakartasans.css" rel="stylesheet">
+<link href="fonts/ibmplexmono.css" rel="stylesheet">
+<link href="shared.css" rel="stylesheet">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<style>
-  :root {
-    --ink: #191c1e; --ink-soft: #3d3a45; --ink-muted: #63606b; --ink-faint: #8a8791;
-    --border: #e2e4ea; --page-bg: #f2f1fb;
-    --primary: #674bb5; --gradient-a: #7c5fd6; --gradient-b: #4f379e;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    min-height: 100vh; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink);
-    background: var(--page-bg); display: flex; align-items: center; justify-content: center; padding: 28px;
-  }
-  .auth-shell {
-    width: 100%; max-width: 960px; min-height: 600px; background: #fff; border-radius: 28px;
-    display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
-    box-shadow: 0 30px 80px rgba(40, 24, 90, .16);
-  }
-
-  /* ---- Left hero panel ---- */
-  .auth-hero {
-    position: relative; padding: 32px; display: flex; flex-direction: column; justify-content: space-between;
-    background: radial-gradient(120% 100% at 15% 10%, #a78bfa 0%, #674bb5 32%, #3a2a72 62%, #1c1440 100%);
-    overflow: hidden; color: #fff;
-  }
-  .auth-hero::before, .auth-hero::after {
-    content: ""; position: absolute; border-radius: 999px; filter: blur(60px); opacity: .55;
-  }
-  .auth-hero::before { width: 320px; height: 320px; background: #9fc4f2; top: -80px; right: -100px; }
-  .auth-hero::after { width: 280px; height: 280px; background: #f2a8ce; bottom: -90px; left: -60px; }
-  .auth-hero-mark { position: relative; z-index: 1; font-size: 30px; line-height: 1; font-weight: 800; }
-  .auth-hero-copy { position: relative; z-index: 1; }
-  .auth-hero-kicker { font-size: 13.5px; opacity: .85; margin-bottom: 6px; }
-  .auth-hero-heading { font-size: 27px; font-weight: 800; line-height: 1.28; letter-spacing: -0.01em; max-width: 320px; }
-
-  /* ---- Right form panel ---- */
-  .auth-form-side { padding: 44px 48px; display: flex; flex-direction: column; justify-content: center; }
-  .auth-form-mark { color: var(--primary); font-size: 22px; font-weight: 800; margin-bottom: 10px; }
-  .auth-form-title { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px; }
-  .auth-form-sub { font-size: 13.5px; color: var(--ink-muted); line-height: 1.55; margin-bottom: 28px; max-width: 340px; }
-
-  .auth-field { margin-bottom: 16px; }
-  .auth-field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
-  .auth-field-input-wrap { position: relative; }
-  .auth-field input {
-    width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
-    font-family: inherit; font-size: 13.5px; outline: none; background: #fff; color: var(--ink);
-  }
-  .auth-field input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(103,75,181,.12); }
-  .auth-field-toggle {
-    position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer;
-    color: var(--ink-faint); display: flex; align-items: center; padding: 0;
-  }
-
-  .auth-submit {
-    width: 100%; padding: 13px; border-radius: 999px; border: 0; cursor: pointer; margin-top: 6px;
-    font-family: inherit; font-size: 14px; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, var(--gradient-a), var(--gradient-b));
-    box-shadow: 0 10px 26px rgba(103,75,181,.32);
-  }
-  .auth-submit:hover { filter: brightness(1.04); }
-  .auth-submit:disabled { cursor: default; filter: grayscale(.2) brightness(.92); }
-
-  .auth-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: var(--ink-faint); font-size: 12px; }
-  .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-
-  .auth-social-row { display: flex; gap: 10px; }
-  .auth-social-btn {
-    flex: 1; display: flex; align-items: center; justify-content: center; height: 42px; border-radius: 12px;
-    border: 1px solid var(--border); background: #fff; cursor: pointer; color: var(--ink-soft);
-  }
-  .auth-social-btn:hover { background: var(--page-bg); }
-  .auth-social-btn:disabled { opacity: .4; cursor: not-allowed; }
-  .auth-social-btn:disabled:hover { background: #fff; }
-
-  .auth-switch { text-align: center; font-size: 12.5px; color: var(--ink-muted); margin-top: 26px; }
-  .auth-switch a { color: var(--primary); font-weight: 700; text-decoration: none; }
-  .auth-switch a:hover { text-decoration: underline; }
-
-  .auth-demo-box {
-    margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; background: #ede8fb; border: 1px solid #d9cff5;
-    font-size: 12px; color: var(--ink-soft); line-height: 1.6;
-  }
-  .auth-demo-box b { color: var(--primary); }
-  .auth-demo-fill { margin-top: 6px; background: none; border: 0; padding: 0; color: var(--primary); font-weight: 700; font-size: 11.5px; cursor: pointer; text-decoration: underline; }
-  .auth-demo-fill:disabled { color: var(--ink-faint); cursor: default; text-decoration: none; }
-  .auth-error {
-    display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: #fdeaea; border: 1px solid #f3c6c6;
-    font-size: 12px; color: #a4302f;
-  }
-  .auth-error.visible { display: block; }
-
-  @media (max-width: 760px) {
-    .auth-shell { grid-template-columns: 1fr; max-width: 420px; }
-    .auth-hero { min-height: 200px; }
-    .auth-form-side { padding: 32px 28px; }
-  }
-</style>
 </head>
 <body>
 
-<div class="auth-shell">
-  <div class="auth-hero">
-    <div class="auth-hero-mark">✳</div>
-    <div class="auth-hero-copy">
-      <div class="auth-hero-kicker">You can easily</div>
-      <div class="auth-hero-heading">Get access to your saved universities and cost plans</div>
+<header class="navbar">
+  <nav class="navbar-inner">
+    <a class="navbar-brand" href="index.html"><span class="dot"></span>Masari</a>
+    <div class="navbar-links">
+      <a href="how-it-works.html">How it works</a>
+      <a href="features.html">Features</a>
+      <a href="about.html">About</a>
+    </div>
+    <div class="navbar-right"></div>
+  </nav>
+</header>
+
+<section class="auth-section">
+  <div class="auth-intro">
+    <h1 class="auth-h1" id="authH1">Welcome back.</h1>
+    <p class="auth-blurb" id="authBlurb">Log in to pick up your shortlist and saved searches where you left them.</p>
+    <div class="auth-points">
+      <div class="auth-point"><span class="auth-point-n">01</span><span>Your searches and shortlists stay saved across devices.</span></div>
+      <div class="auth-point"><span class="auth-point-n">02</span><span>Cost figures update when a university republishes its fees.</span></div>
+      <div class="auth-point"><span class="auth-point-n">03</span><span>Every saved program keeps its Verified and Estimated labels.</span></div>
     </div>
   </div>
 
-  <div class="auth-form-side">
-    <div class="auth-form-mark">✳</div>
-    <div class="auth-form-title" id="authTitle">Create an account</div>
-    <div class="auth-form-sub" id="authSub">Save your universities, comparisons, and cost plans to your account so they're there whenever you come back — on any device.</div>
-
-    <div class="auth-demo-box">
-      <b>Just exploring?</b> Skip the form and jump straight into a real demo account.
-      <br><button class="auth-demo-fill" id="authDemoFill" type="button">Continue with a demo account</button>
+  <div class="auth-card">
+    <!-- Already signed in on this device -->
+    <div id="alreadySignedIn" style="display:none">
+      <div class="auth-info visible" style="margin-bottom:16px">
+        <b>You're already signed in</b> as <span id="alreadySignedInEmail"></span> on this device.
+      </div>
+      <button class="auth-submit" id="alreadySignedInContinue" type="button">Continue to Masari</button>
+      <button class="btn-outline" id="alreadySignedInLogout" type="button" style="width:100%;justify-content:center;margin-top:10px">Log out</button>
     </div>
 
-    <form id="authForm">
-      <div class="auth-error" id="authError"></div>
-      <div class="auth-field" id="authNameField">
-        <label for="authName">Full name <span style="font-weight:400;color:var(--ink-faint)">(optional)</span></label>
-        <div class="auth-field-input-wrap">
-          <input id="authName" type="text" placeholder="Jordan Smith" autocomplete="name" />
-        </div>
+    <div id="loginFormArea">
+      <div class="auth-tabs">
+        <button class="auth-tab" id="tabLogin" type="button">Log in</button>
+        <button class="auth-tab" id="tabSignup" type="button">Sign up</button>
       </div>
-      <div class="auth-field">
-        <label for="authEmail">Your email</label>
-        <div class="auth-field-input-wrap">
+
+      <form class="auth-fields" id="authForm">
+        <div class="auth-error" id="authError"></div>
+
+        <label class="auth-field" id="authNameField" style="display:none">
+          <span>Full name <span style="font-weight:400;color:var(--ink-faint)">(optional)</span></span>
+          <input id="authName" type="text" placeholder="Aisha Rahman" autocomplete="name" />
+        </label>
+
+        <label class="auth-field">
+          <span>Email</span>
           <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" />
-        </div>
-      </div>
-      <div class="auth-field">
-        <label for="authPassword">Password</label>
-        <div class="auth-field-input-wrap">
-          <input id="authPassword" type="password" placeholder="••••••••••" autocomplete="new-password" />
-          <button class="auth-field-toggle" id="authPwToggle" type="button" aria-label="Show password">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="auth-field" id="authConfirmField">
-        <label for="authConfirmPassword">Confirm password</label>
-        <div class="auth-field-input-wrap">
-          <input id="authConfirmPassword" type="password" placeholder="••••••••••" autocomplete="new-password" />
-        </div>
-      </div>
+        </label>
 
-      <button class="auth-submit" id="authSubmit" type="submit">Get Started</button>
+        <label class="auth-field">
+          <span>Password</span>
+          <div class="auth-field-input-wrap">
+            <input id="authPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password" />
+            <button class="auth-field-toggle" id="authPwToggle" type="button" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
 
-      <div class="auth-divider">or continue with</div>
-      <div class="auth-social-row">
-        <button class="auth-social-btn" id="authGoogleBtn" type="button" aria-label="Continue with Google">
+        <label class="auth-field" id="authConfirmField" style="display:none">
+          <span>Confirm password</span>
+          <input id="authConfirmPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password" />
+        </label>
+
+        <button class="auth-submit" id="authSubmit" type="submit">Log in</button>
+
+        <div class="auth-divider">or continue with</div>
+        <button class="auth-social-btn" id="authGoogleBtn" type="button">
           <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5Z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4c-7.6 0-14.1 4.3-17.7 10.7Z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.3-5.1l-6.6-5.6C29.6 34.9 26.9 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.8 39.6 16.3 44 24 44Z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.2 5.7l6.6 5.6C41.5 36.3 44 30.7 44 24c0-1.3-.1-2.7-.4-3.5Z"/></svg>
+          Continue with Google
         </button>
-        <button class="auth-social-btn" type="button" aria-label="Continue with Apple" disabled title="Apple sign-in is coming soon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.468 2.09-1.163 2.79-.76.75-1.996 1.32-2.977 1.24-.13-1.1.42-2.24 1.14-2.94.76-.76 2.06-1.36 3-1.09ZM20.7 17.09c-.44 1-.65 1.44-1.22 2.32-.79 1.23-1.9 2.76-3.29 2.77-1.23.02-1.55-.8-3.22-.79-1.66.01-2.02.81-3.26.79-1.38-.02-2.44-1.4-3.24-2.62-2.22-3.4-2.46-7.4-1.08-9.53.98-1.51 2.53-2.4 3.98-2.4 1.48 0 2.41.82 3.63.82 1.19 0 1.9-.82 3.62-.82 1.29 0 2.66.7 3.63 1.92-3.2 1.75-2.68 6.31.45 7.54Z"/></svg>
-        </button>
-        <button class="auth-social-btn" type="button" aria-label="Continue with Microsoft" disabled title="Microsoft sign-in is coming soon">
-          <svg width="16" height="16" viewBox="0 0 24 24"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="13" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="13" width="10" height="10" fill="#00A4EF"/><rect x="13" y="13" width="10" height="10" fill="#FFB900"/></svg>
-        </button>
-      </div>
 
-      <div class="auth-switch" id="authSwitch">Already have an account? <a href="login?mode=signin">Log in</a></div>
-    </form>
+        <div class="auth-info" id="authDemoBox" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <span>Just exploring?</span>
+          <button class="btn-outline" id="authDemoFill" type="button" style="padding:7px 14px;font-size:12.5px">Use a demo account</button>
+        </div>
+
+        <div class="auth-fineprint" id="authFinePrint">Trouble logging in? Reset your password.</div>
+      </form>
+    </div>
   </div>
-</div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand"><span class="dot"></span>Masari</div>
+    <div class="footer-links">
+      <a href="how-it-works.html">How it works</a>
+      <a href="features.html">Features</a>
+      <a href="about.html">About</a>
+    </div>
+    <div class="footer-note">Built for UAE students planning to study abroad.</div>
+  </div>
+</footer>
 
 <script>
 // Set in config.js (different per build target — see that file).
@@ -190,44 +124,81 @@ const BACKEND_URL = window.STUDYPATH_CONFIG.BACKEND_URL;
 // erroring.
 const GOOGLE_CLIENT_ID = '509148510340-umi7jifvku6jevi7e8gkrtd3qorrk1hv.apps.googleusercontent.com';
 
-// Already signed in on this device — no reason to show the form again.
-// Left unverified deliberately (no network round trip on every visit);
-// app.html itself re-verifies the token against the backend and bounces
-// back here if it's stale.
-if (localStorage.getItem('studypath_auth_token')) {
-  window.location.href = 'app.html';
-}
+const el = {};
+['tabLogin', 'tabSignup', 'authH1', 'authBlurb', 'authNameField', 'authConfirmField', 'authSubmit',
+ 'authDemoBox', 'authFinePrint', 'authForm', 'authError', 'authEmail', 'authPassword',
+ 'authConfirmPassword', 'authName', 'authPwToggle', 'authDemoFill', 'authGoogleBtn',
+ 'alreadySignedIn', 'alreadySignedInEmail', 'alreadySignedInContinue', 'alreadySignedInLogout', 'loginFormArea']
+  .forEach((id) => { el[id] = document.getElementById(id); });
 
-const isSignin = new URLSearchParams(location.search).get('mode') === 'signin';
-if (isSignin) {
-  document.getElementById('authTitle').textContent = 'Welcome back';
-  document.getElementById('authSub').textContent = "Log in to pick up your saved universities, comparisons, and cost plans right where you left off.";
-  document.getElementById('authSubmit').textContent = 'Log in';
-  document.getElementById('authSwitch').innerHTML = "Don't have an account? <a href=\"login\">Create one</a>";
-  document.getElementById('authNameField').style.display = 'none';
-  document.getElementById('authConfirmField').style.display = 'none';
-}
+// Mode is driven by the tab buttons and initialized from ?mode= so a
+// link like "login.html?mode=signin" still lands on the right tab.
+let mode = new URLSearchParams(location.search).get('mode') === 'signin' ? 'login' : 'signup';
 
-document.getElementById('authPwToggle').addEventListener('click', () => {
-  const input = document.getElementById('authPassword');
-  input.type = input.type === 'password' ? 'text' : 'password';
+function applyMode() {
+  const isSignup = mode === 'signup';
+  el.tabLogin.classList.toggle('is-active', !isSignup);
+  el.tabSignup.classList.toggle('is-active', isSignup);
+  el.authH1.textContent = isSignup ? 'Create your Masari account.' : 'Welcome back.';
+  el.authBlurb.textContent = isSignup
+    ? 'Save searches, shortlist universities, and keep your cost comparisons in one place.'
+    : 'Log in to pick up your shortlist and saved searches where you left them.';
+  el.authNameField.style.display = isSignup ? '' : 'none';
+  el.authConfirmField.style.display = isSignup ? '' : 'none';
+  el.authSubmit.textContent = isSignup ? 'Create account' : 'Log in';
+  el.authFinePrint.textContent = isSignup
+    ? 'We use your details to run your searches. Nothing is sold to recruiters.'
+    : 'Trouble logging in? Reset your password.';
+  clearError();
+}
+el.tabLogin.addEventListener('click', () => { mode = 'login'; applyMode(); });
+el.tabSignup.addEventListener('click', () => { mode = 'signup'; applyMode(); });
+applyMode();
+
+// Already signed in on this device — rather than silently redirecting
+// straight to app.html (which felt like the page "flashed and
+// disappeared" with no way to log out or even see it happened), show
+// an explicit "you're already signed in" state with a way to continue
+// or log out right here. Verified against the backend first so a
+// stale/expired token doesn't claim you're signed in when you're not.
+const existingToken = localStorage.getItem('studypath_auth_token');
+if (existingToken) {
+  fetch(BACKEND_URL + '/api/auth/me', { headers: { Authorization: 'Bearer ' + existingToken } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((body) => {
+      if (!body) {
+        localStorage.removeItem('studypath_auth_token');
+        localStorage.removeItem('studypath_auth_user');
+        return;
+      }
+      el.alreadySignedInEmail.textContent = body.user.email;
+      el.alreadySignedIn.style.display = 'block';
+      el.loginFormArea.style.display = 'none';
+    })
+    .catch(() => {
+      // Can't reach the backend to verify — don't claim "already signed
+      // in" without confirmation, just show the normal form.
+    });
+}
+el.alreadySignedInContinue.addEventListener('click', () => { window.location.href = 'app.html'; });
+el.alreadySignedInLogout.addEventListener('click', () => {
+  localStorage.removeItem('studypath_auth_token');
+  localStorage.removeItem('studypath_auth_user');
+  el.alreadySignedIn.style.display = 'none';
+  el.loginFormArea.style.display = '';
 });
 
-function showError(message) {
-  const box = document.getElementById('authError');
-  box.textContent = message;
-  box.classList.add('visible');
-}
-function clearError() {
-  document.getElementById('authError').classList.remove('visible');
-}
+el.authPwToggle.addEventListener('click', () => {
+  el.authPassword.type = el.authPassword.type === 'password' ? 'text' : 'password';
+});
+
+function showError(message) { el.authError.textContent = message; el.authError.classList.add('visible'); }
+function clearError() { el.authError.classList.remove('visible'); }
 
 function setLoading(loading) {
-  const btn = document.getElementById('authSubmit');
-  const demoBtn = document.getElementById('authDemoFill');
-  btn.disabled = loading;
-  demoBtn.disabled = loading;
-  btn.textContent = loading ? 'Please wait…' : (isSignin ? 'Log in' : 'Get Started');
+  el.authSubmit.disabled = loading;
+  el.authDemoFill.disabled = loading;
+  el.authSubmit.textContent = loading ? 'Please wait…' : (mode === 'signup' ? 'Create account' : 'Log in');
 }
 
 // Shared tail end of every auth flow (password, demo, Google): store
@@ -237,7 +208,7 @@ async function handleAuthResponse(res) {
   let data;
   try { data = await res.json(); } catch { data = {}; }
   if (!res.ok) {
-    showError(data.error || 'Something went wrong — try again.');
+    showError(data.error || 'Something went wrong, try again.');
     return false;
   }
   localStorage.setItem('studypath_auth_token', data.token);
@@ -252,28 +223,28 @@ async function completeAuth(fetchPromise) {
   try {
     await handleAuthResponse(await fetchPromise);
   } catch {
-    showError('Could not reach the StudyPath server — make sure the backend is running.');
+    showError('Could not reach the Masari server. Make sure the backend is running.');
   } finally {
     setLoading(false);
   }
 }
 
-document.getElementById('authForm').addEventListener('submit', (e) => {
+el.authForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const email = document.getElementById('authEmail').value.trim();
-  const password = document.getElementById('authPassword').value;
+  const email = el.authEmail.value.trim();
+  const password = el.authPassword.value;
   clearError();
 
   if (!email || !password) { showError('Enter your email and password.'); return; }
 
-  if (isSignin) {
+  if (mode === 'login') {
     completeAuth(fetch(BACKEND_URL + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     }));
   } else {
-    const confirmPassword = document.getElementById('authConfirmPassword').value;
-    const name = document.getElementById('authName').value.trim();
+    const confirmPassword = el.authConfirmPassword.value;
+    const name = el.authName.value.trim();
     if (password.length < 8) { showError('Password must be at least 8 characters.'); return; }
     if (password !== confirmPassword) { showError("Passwords don't match."); return; }
     completeAuth(fetch(BACKEND_URL + '/api/auth/signup', {
@@ -286,7 +257,7 @@ document.getElementById('authForm').addEventListener('submit', (e) => {
 // One-click demo: logs into a real demo@studypath.app account, creating
 // it on first use. Not a client-side-only shortcut — it's the same
 // signup/login endpoints everything else uses.
-document.getElementById('authDemoFill').addEventListener('click', async () => {
+el.authDemoFill.addEventListener('click', async () => {
   clearError();
   setLoading(true);
   const email = 'demo@studypath.app';
@@ -304,20 +275,20 @@ document.getElementById('authDemoFill').addEventListener('click', async () => {
     }
     await handleAuthResponse(res);
   } catch {
-    showError('Could not reach the StudyPath server — make sure the backend is running.');
+    showError('Could not reach the Masari server. Make sure the backend is running.');
   } finally {
     setLoading(false);
   }
 });
 
-document.getElementById('authGoogleBtn').addEventListener('click', () => {
+el.authGoogleBtn.addEventListener('click', () => {
   clearError();
   if (!GOOGLE_CLIENT_ID) {
-    showError("Google sign-in isn't set up yet — see the GOOGLE_CLIENT_ID comment near the top of this page's script for how to add it.");
+    showError("Google sign-in isn't set up yet. See the GOOGLE_CLIENT_ID comment near the top of this page's script for how to add it.");
     return;
   }
   if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    showError('Google sign-in failed to load — check your connection and try again.');
+    showError('Google sign-in failed to load. Check your connection and try again.');
     return;
   }
   const client = google.accounts.oauth2.initTokenClient({

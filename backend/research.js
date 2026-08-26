@@ -1,7 +1,7 @@
 // Live research agent: called only when a search doesn't match anything
 // in the curated 210-university dataset. Asks Groq's `compound-mini`
 // model — an agentic model with a built-in, real web-search tool — to
-// find up to 3 distinct, real, currently-operating universities and
+// find up to 4 distinct, real, currently-operating universities and
 // return the exact same field set as the curated data: tuition, visa,
 // work rights, scholarships, etc., each with a source citation and a
 // confidence level, following the same "never invent a number"
@@ -21,7 +21,7 @@
 // free-tier quota that was immediately exhausted in testing. Groq's
 // compound-mini has a real, workable free tier for this (~8000 tokens/
 // minute on the underlying model it delegates to), confirmed by an
-// actual live test end to end before this was wired in. Asking for 3
+// actual live test end to end before this was wired in. Asking for 4
 // distinct, independently-sourced universities per call uses meaningfully
 // more of that per-minute budget than 1 did — the retry-with-parsed-
 // wait-time logic below already absorbs that, just more often than before.
@@ -34,7 +34,7 @@
 const MODEL = process.env.GROQ_MODEL || 'groq/compound-mini';
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const TIMEOUT_MS = 25000;
-const MAX_CANDIDATES = 3;
+const MAX_CANDIDATES = 4;
 
 // The exact field set the curated dataset uses (seed.js / seed-data.json).
 // Keeping this list in one place means the prompt, the validator, and
@@ -218,7 +218,7 @@ function parseAndValidateCandidates(text, subject) {
 
   // Visibility into how often the model proposes fewer than MAX_CANDIDATES,
   // or proposes enough but loses some to validation — useful for judging
-  // whether the "up to 3" prompt is actually landing 3 in practice.
+  // whether the "up to 4" prompt is actually landing 4 in practice.
   console.log(`Research: model proposed ${candidates.length}, ${rows.length} validated${errors.length ? ` (rejected: ${errors.join('; ')})` : ''}`);
 
   if (!rows.length) return { ok: false, reason: `Validation failed for every candidate: ${errors.join('; ')}` };
@@ -242,7 +242,7 @@ async function callGroqWithSearch(prompt) {
   // an ~8000-token-per-minute limit, and a single research call (prompt
   // + the web page content it pulls in) can use most of that — so a
   // 429 here is a real, short-lived per-minute cap, not exhaustion.
-  // Asking for up to 3 universities per call uses more of that budget
+  // Asking for up to 4 universities per call uses more of that budget
   // than 1 did, so this is more likely to need a retry than before.
   // Groq's error message names the exact wait time; fall back to a
   // fixed guess if that ever changes shape rather than failing to parse.
@@ -292,7 +292,7 @@ async function callGroqWithSearch(prompt) {
   return { ok: false, reason: 'Research request failed after retries.' };
 }
 
-// Returns { ok: true, rows } (1-3 validated candidates) on success, or
+// Returns { ok: true, rows } (1-4 validated candidates) on success, or
 // { ok: false, reason } on any failure (missing key, network error,
 // timeout, bad/unparseable response, everything failed validation) —
 // callers should treat any failure as "couldn't research this," not

@@ -890,7 +890,7 @@ app.get('/api/search', researchRateLimit, async (req, res) => {
     const result = await researchUniversity(parsedQuery.subject, subjectLabel, parsedQuery.countryCode, countryName);
     if (result.ok) {
       try {
-        // Insert every validated candidate (1-3) — they all share this
+        // Insert every validated candidate (1-4) — they all share this
         // subject+countryCode, so the Results grid picks up all of them
         // automatically via /api/match. `result` below stays a single
         // "primary" row for this endpoint's existing single-result shape.
@@ -967,10 +967,19 @@ app.get('/api/search', researchRateLimit, async (req, res) => {
 // Scholarship Finder filter, and the AI Advisor's search_universities
 // tool — all of those are really just different ways of slicing this
 // one ranked list, so there's a single place doing the actual scoring.
+// A completed subject+country search showing only 1-3 real universities
+// reads as broken, not honest — so once every other filter has been
+// applied, if the exact country still has fewer than MIN_SEARCH_RESULTS
+// real rows, this backfills with the same subject's real universities
+// from other countries (never invented ones) to round the grid out to 4.
+// Each backfilled row is marked outsideSearchedCountry: true so the
+// frontend can label it rather than silently blending it in — the
+// honesty is in the label, not in refusing to show real alternatives.
+const MIN_SEARCH_RESULTS = 4;
+
 function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, gradePercent, limit, scholarshipsOnly } = {}) {
   let rows = db.prepare('SELECT * FROM universities').all();
   if (subject) rows = rows.filter((r) => r.subject === subject);
-  if (countryCode) rows = rows.filter((r) => r.countryCode === countryCode);
   if (degreeLevel) {
     const wantsGrad = degreeLevel === 'postgraduate';
     rows = rows.filter((r) => {
@@ -983,7 +992,7 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
   // findBestRow — reused here rather than inventing a second heuristic.
   if (scholarshipsOnly) rows = rows.filter((r) => !/no dedicated|limited/i.test(r.scholarshipNote));
 
-  const scored = rows.map((row) => {
+  const scoreRow = (row, outsideSearchedCountry) => {
     const cost = costBreakdown(row);
     const matchScore = computeMatchScore(row, false, budgetAED, cost.firstYearAED, gradePercent);
     const deadlineInfo = parseNextDeadline(row.deadlineText, new Date());
@@ -1005,6 +1014,7 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
       deadline: { note: row.deadlineText, daysRemaining: deadlineInfo ? deadlineInfo.daysRemaining : null },
       minGradePercent: row.minGradePercent,
       dataOrigin: row.dataOrigin || 'curated',
+      outsideSearchedCountry,
       // Same trust metadata rowToResult() gives the Details screen, kept
       // lightweight (no notes/local-currency) since Results/Compare/Saved
       // cards only need to render a confidence badge, not the full cost card.
@@ -1013,9 +1023,8 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
       visa: { source: row.visaSource, updated: row.visaUpdated, confidence: row.visaConfidence },
       flight: { source: row.flightSource, confidence: row.flightConfidence }
     };
-  });
-
-  scored.sort((a, b) => {
+  };
+  const byScoreDesc = (a, b) => {
     const pa = a.matchScore.percent;
     const pb = b.matchScore.percent;
     if (pa == null && pb == null) return a.cost.firstYearAED - b.cost.firstYearAED;
@@ -1023,7 +1032,27 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
     if (pb == null) return -1;
     if (pb !== pa) return pb - pa;
     return a.cost.firstYearAED - b.cost.firstYearAED;
-  });
+  };
+
+  let scored;
+  if (countryCode) {
+    // Real matches in the searched country always lead, ranked by score
+    // among themselves; backfilled out-of-country ones (also score-sorted)
+    // only fill out the remainder — a lower-scoring in-country match never
+    // gets bumped below a higher-scoring one from an unrequested country.
+    const inCountry = rows.filter((r) => r.countryCode === countryCode).map((r) => scoreRow(r, false)).sort(byScoreDesc);
+    let backfill = [];
+    if (subject && inCountry.length < MIN_SEARCH_RESULTS) {
+      backfill = rows
+        .filter((r) => r.countryCode !== countryCode)
+        .map((r) => scoreRow(r, true))
+        .sort(byScoreDesc)
+        .slice(0, MIN_SEARCH_RESULTS - inCountry.length);
+    }
+    scored = [...inCountry, ...backfill];
+  } else {
+    scored = rows.map((r) => scoreRow(r, false)).sort(byScoreDesc);
+  }
 
   const lim = limit ? Math.max(1, Math.min(50, limit)) : 12;
   return { count: scored.length, results: scored.slice(0, lim) };

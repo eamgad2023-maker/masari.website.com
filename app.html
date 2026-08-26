@@ -1393,6 +1393,16 @@ async function fetchMatches(p) {
   if (!res.ok) throw new Error('Match request failed: ' + res.status);
   return res.json();
 }
+// Fetches one exact university by its real row id — the reliable way to
+// re-open a specific card, unlike re-deriving "which university" from a
+// free-text "subject in country" re-search (which can't tell apart two
+// different universities in the same subject+country, e.g. when a live
+// research call returned multiple real options for the same combo).
+async function fetchUniversityById(id) {
+  const res = await fetch(BACKEND_URL + '/api/university/' + encodeURIComponent(id));
+  if (!res.ok) throw new Error('University lookup failed: ' + res.status);
+  return res.json();
+}
 async function submitReport(university, comment) {
   const res = await fetch(BACKEND_URL + '/api/report', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1440,7 +1450,14 @@ function saveSavedSearches(list) { saveJSON(SEARCHES_KEY, list); }
 function loadCurrencyPref() { return localStorage.getItem(CURRENCY_KEY) || 'AED'; }
 function saveCurrencyPref(v) { localStorage.setItem(CURRENCY_KEY, v); scheduleSyncToServer(); }
 
-function itemId(m) { return (m.subjectKey || m.subject) + '|' + (m.countryCode || ''); }
+// Same real-id-first logic as itemIdFromResult below — this is the one
+// actually used by the Results grid's Save/Compare buttons (m here is an
+// /api/match row), which is the primary path that needs to tell apart
+// multiple real universities sharing one subject+country.
+function itemId(m) {
+  if (m.id != null) return String(m.id);
+  return (m.subjectKey || m.subject) + '|' + (m.countryCode || '');
+}
 
 function augmentQueryWithProfile(query) {
   const p = loadProfile();
@@ -2073,11 +2090,24 @@ async function openDetails(matchOrDetail, sourceRect) {
   let result = matchOrDetail;
   // The Results grid only carries a partial /api/match shape; if we
   // don't already have the full /api/search shape (whyMatched,
-  // considerations, admission, etc.), fetch it properly.
+  // considerations, admission, etc.), fetch it properly. Prefer the
+  // real id when we have one — a text re-search can't tell two
+  // different universities in the same subject+country apart, so it's
+  // only a fallback for older saved items that predate ids.
   if (!result.whyMatched) {
+    // A real DB id is always a number (or numeric string, from a
+    // shortlist/compare id saved via itemIdFromResult); the legacy
+    // subject|countryCode scheme is also truthy but not numeric, so it
+    // must be checked for explicitly rather than just `if (result.id)`.
+    const isRealId = result.id != null && /^\d+$/.test(String(result.id));
     try {
-      const resp = await fetchResults(result.subjectKey + ' in ' + result.country);
-      result = resp.result;
+      if (isRealId) {
+        const resp = await fetchUniversityById(result.id);
+        result = resp.result;
+      } else {
+        const resp = await fetchResults(result.subjectKey + ' in ' + result.country);
+        result = resp.result;
+      }
     } catch { showToast("Couldn't load full details"); return; }
   }
   currentDetail = result;
@@ -2287,7 +2317,16 @@ function confidenceTag(field) {
   const dot = '<span style="display:inline-block;width:6px;height:6px;border-radius:999px;background:' + fresh.color + ';margin-right:4px"></span>';
   return '<span class="confidence-tag ' + (isVerified ? 'is-verified' : 'is-estimated') + '" title="' + title + '">' + dot + label + '</span>';
 }
-function itemIdFromResult(r) { return (lastParsed && lastParsed.subject ? lastParsed.subject : r.subject.toLowerCase()) + '|' + (r.countryCode || (lastParsed && lastParsed.countryCode) || ''); }
+// A real DB id (now returned by /api/search and /api/match) uniquely
+// identifies one specific university, unlike the old subject|countryCode
+// scheme below — which collides when more than one real university
+// shares a subject+country (e.g. 3 options from a single live-research
+// call). Only falls back to that scheme for older saved/shortlisted
+// items from before ids existed, so they don't silently break.
+function itemIdFromResult(r) {
+  if (r.id != null) return String(r.id);
+  return (lastParsed && lastParsed.subject ? lastParsed.subject : r.subject.toLowerCase()) + '|' + (r.countryCode || (lastParsed && lastParsed.countryCode) || '');
+}
 function toggleShortlistFromResult(r) {
   const id = itemIdFromResult(r);
   let list = loadShortlist();
@@ -2323,9 +2362,15 @@ async function renderCompare() {
   const shortlist = loadShortlist();
   const results = await Promise.all(ids.map(async (id) => {
     const cached = shortlist.find((s) => s.id === id);
-    const [subject, countryCode] = id.split('|');
+    // A real DB id (see itemIdFromResult) fetches the exact university —
+    // the old subject|countryCode scheme (still around for items saved
+    // before ids existed) can only re-derive "a" university for that
+    // pair via text search, which breaks once a pair has more than one.
+    const isRealId = /^\d+$/.test(id);
     try {
-      const resp = await fetchResults(subject + ' in ' + countryLabel(countryCode));
+      const resp = isRealId
+        ? await fetchUniversityById(id)
+        : await fetchResults(id.split('|')[0] + ' in ' + countryLabel(id.split('|')[1]));
       return { id, r: resp.result };
     } catch {
       return cached ? { id, r: { university: cached.university, city: cached.city, country: cached.country, subject: cached.subject, matchScore: cached.matchScore, cost: cached.cost, workRights: cached.workRights, deadline: cached.deadline, scholarship: cached.scholarship } } : null;
@@ -2671,7 +2716,7 @@ function renderDashboardPick(list) {
   el.dashPickRows.querySelectorAll('.dash-pick-row').forEach((row) => {
     row.addEventListener('click', () => {
       const s = list.find((x) => x.id === row.getAttribute('data-id'));
-      if (s) openDetails({ subjectKey: s.subjectKey, subject: s.subject, country: s.country, countryCode: s.countryCode });
+      if (s) openDetails({ id: s.id, subjectKey: s.subjectKey, subject: s.subject, country: s.country, countryCode: s.countryCode });
     });
   });
   Motion.stagger(el.dashPickRows.children, [

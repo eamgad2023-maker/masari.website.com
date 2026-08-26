@@ -29,6 +29,28 @@ const { sendLoginCodeEmail, sendPasswordResetEmail } = require('./email');
 // instead of the real studypath.db — see test/api-smoke.test.js.
 const db = new DatabaseSync(process.env.DB_PATH || path.join(__dirname, 'studypath.db'));
 
+// Existing databases (local dev, and the live Render deploy) were built
+// before the live-research agent could return multiple universities for
+// one subject+country search, back when UNIQUE(subject, countryCode) was
+// a real constraint on this table (see seed.js). Inserting a 2nd or 3rd
+// researched candidate for the same pair now fails that constraint
+// outright — this rebuilds the table in place, preserving every existing
+// row, the first time it finds the old constraint still there. A no-op
+// on a database that was seeded fresh after the constraint was dropped.
+function migrateUniversitiesUniqueConstraint() {
+  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='universities'").get();
+  if (!table || !/UNIQUE\s*\(\s*subject\s*,\s*countryCode\s*\)/i.test(table.sql)) return;
+  console.log('Migrating universities table: dropping UNIQUE(subject, countryCode) so multiple real universities can share one subject+country.');
+  const newTableSql = table.sql
+    .replace(/,?\s*UNIQUE\s*\(\s*subject\s*,\s*countryCode\s*\)/i, '')
+    .replace(/CREATE TABLE universities/i, 'CREATE TABLE universities_migrated');
+  db.exec(newTableSql);
+  db.exec('INSERT INTO universities_migrated SELECT * FROM universities');
+  db.exec('DROP TABLE universities');
+  db.exec('ALTER TABLE universities_migrated RENAME TO universities');
+}
+migrateUniversitiesUniqueConstraint();
+
 // Self-heal on boot: hosted environments (e.g. a free-tier deploy) often
 // have an ephemeral filesystem, so studypath.db may not survive a
 // restart. Detect a missing/empty table and reseed automatically rather
@@ -699,6 +721,7 @@ function rowToResult(row, budgetAED, gradePercent, usedFallback) {
   const deadlineInfo = parseNextDeadline(row.deadlineText, new Date());
 
   const result = {
+    id: row.id,
     university: row.universityName,
     city: row.city,
     country: row.countryName,
@@ -867,7 +890,11 @@ app.get('/api/search', researchRateLimit, async (req, res) => {
     const result = await researchUniversity(parsedQuery.subject, subjectLabel, parsedQuery.countryCode, countryName);
     if (result.ok) {
       try {
-        insertResearchedStmt.run(result.row);
+        // Insert every validated candidate (1-3) — they all share this
+        // subject+countryCode, so the Results grid picks up all of them
+        // automatically via /api/match. `result` below stays a single
+        // "primary" row for this endpoint's existing single-result shape.
+        for (const candidateRow of result.rows) insertResearchedStmt.run(candidateRow);
         const freshRow = findRowStmt.get(parsedQuery.subject, parsedQuery.countryCode);
         if (freshRow) {
           row = freshRow;
@@ -893,11 +920,15 @@ app.get('/api/search', researchRateLimit, async (req, res) => {
     const subjectLabel = parsedQuery.subject.replace(/\b\w/g, (c) => c.toUpperCase());
     const result = await researchUniversityOpenQuery(parsedQuery.subject, subjectLabel, q);
     if (result.ok) {
+      // One countryCode for the whole batch — every candidate came back
+      // in the same discovered country, so they share it (and its
+      // collision-avoided slug) rather than each rolling their own.
       const countryCode = slugifyCountryCode(result.countryName);
-      result.row.countryCode = countryCode;
-      result.row.countryAliases = JSON.stringify([result.countryName.toLowerCase()]);
+      const countryAliases = JSON.stringify([result.countryName.toLowerCase()]);
       try {
-        insertResearchedStmt.run(result.row);
+        for (const candidateRow of result.rows) {
+          insertResearchedStmt.run({ ...candidateRow, countryCode, countryAliases });
+        }
         const freshRow = findRowStmt.get(parsedQuery.subject, countryCode);
         if (freshRow) {
           row = freshRow;
@@ -957,6 +988,7 @@ function queryUniversities({ subject, countryCode, degreeLevel, budgetAED, grade
     const matchScore = computeMatchScore(row, false, budgetAED, cost.firstYearAED, gradePercent);
     const deadlineInfo = parseNextDeadline(row.deadlineText, new Date());
     return {
+      id: row.id,
       university: row.universityName,
       city: row.city,
       country: row.countryName,
@@ -1017,6 +1049,27 @@ app.get('/api/match', (req, res) => {
     limit: req.query.limit ? parseInt(req.query.limit, 10) : null,
     scholarshipsOnly: req.query.scholarshipsOnly === 'true' || req.query.scholarshipsOnly === '1'
   }));
+});
+
+// Fetches one exact university by its real row id — what the frontend
+// uses to open Details/Compare for a specific card, rather than
+// re-deriving "which university" by re-running a free-text search
+// (fragile once a subject+country pair can have more than one real
+// university, e.g. from a live-research call that returned 3 options).
+const findRowByIdStmt = db.prepare('SELECT * FROM universities WHERE id = ?');
+app.get('/api/university/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid id.' });
+  const row = findRowByIdStmt.get(id);
+  if (!row) return res.status(404).json({ error: 'No university with that id.' });
+  res.json({
+    result: rowToResult(
+      row,
+      req.query.budgetAED ? parseInt(req.query.budgetAED, 10) : null,
+      req.query.gradePercent ? parseFloat(req.query.gradePercent) : null,
+      false
+    )
+  });
 });
 
 // A simple, honest "report outdated information" loop: no accounts or

@@ -13,6 +13,13 @@ function seedDatabase(db) {
   // also picks up any schema changes when re-run.
   db.exec('DROP TABLE IF EXISTS universities');
 
+  // No UNIQUE(subject, countryCode) here (there used to be one) — the
+  // live-research agent can now return up to 3 distinct real universities
+  // for one not-in-database subject+country search, which means more than
+  // one row can legitimately share a subject+countryCode pair. See
+  // migrateUniversitiesUniqueConstraint() in server.js for the in-place
+  // migration that drops this constraint on an existing database that
+  // still has it.
   db.exec(`
     CREATE TABLE universities (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,9 +87,7 @@ function seedDatabase(db) {
       -- when a search didn't match anything curated. researchedAt is only
       -- set for the latter, so refresh.js knows what it's allowed to touch.
       dataOrigin TEXT NOT NULL DEFAULT 'curated',
-      researchedAt TEXT,
-
-      UNIQUE(subject, countryCode)
+      researchedAt TEXT
     )
   `);
 
